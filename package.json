@@ -37,7 +37,7 @@
   },
   "description": "Câmera de segurança ponto a ponto via WebRTC — web, Android e Windows",
   "devDependencies": {
-    "@capacitor/cli": "8.7.2",
+    "@capacitor/cli": "9.2.0",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "sharp": "0.35.6",
