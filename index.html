@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
     <title>SecurityCam</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link id="manifest-placeholder" rel="manifest">
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3682/3682323.png">
@@ -96,8 +97,12 @@
                 <input type="text" id="inp-name" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-emerald-100 focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all hidden" placeholder="Apelido (ex: Base)" autocomplete="off">
                 <div class="flex gap-3">
                     <input type="text" id="inp-id" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-emerald-400 font-mono uppercase focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="ID" required autocomplete="off">
-                    <input type="password" id="inp-pin" class="w-32 bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-center text-emerald-400 font-mono focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="PIN" required inputmode="numeric" pattern="[0-9]{6,}" minlength="6" title="Mínimo de 6 dígitos numéricos">
+                    <input type="password" id="inp-pin" class="w-32 bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-center text-emerald-400 font-mono focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="SENHA" required minlength="6" autocomplete="current-password" title="Mínimo de 6 caracteres; prefira uma senha longa e única">
                 </div>
+                <label id="save-pin-row" class="hidden items-center gap-2 text-xs text-emerald-600 select-none cursor-pointer">
+                    <input type="checkbox" id="chk-save-pin" class="accent-emerald-500 w-4 h-4">
+                    Salvar a senha neste aparelho
+                </label>
                 <button type="submit" id="btn-start" class="w-full bg-emerald-600 hover:bg-emerald-500 text-black font-bold py-4 rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.3)] mt-2 active:scale-95 transition-all"><i class="fa-solid fa-video mr-2"></i> INICIAR</button>
             </form>
 
@@ -126,6 +131,9 @@
             <div id="badge-viewers" class="badge top-right hidden">
                 <i class="fa-solid fa-eye text-emerald-400"></i> <span id="viewer-count" class="text-white">0</span>
             </div>
+            <div id="badge-recording" class="badge hidden" style="top:20px;left:50%;transform:translateX(-50%);color:#fca5a5;border-color:rgba(239,68,68,.45)">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> REC <span id="recording-time" class="text-white">00:00</span>
+            </div>
             <div id="badge-status" class="badge top-left hidden">
                 <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_5px_#10b981]"></div> <span id="conn-status" class="text-emerald-100">SYS.ONLINE</span>
             </div>
@@ -150,7 +158,15 @@
                 <i class="fa-solid fa-circle-dot" id="icon-record"></i>
             </button>
 
-            <button id="btn-talk" class="talk-btn hidden" onmousedown="app.startTalk()" onmouseup="app.stopTalk()" ontouchstart="app.startTalk()" ontouchend="app.stopTalk()" aria-label="Segurar para falar">
+            <button id="btn-snapshot" onclick="app.takeSnapshot()" class="float-btn w-10 h-10 absolute top-52 right-5 z-50 hidden" aria-label="Salvar foto do vídeo">
+                <i class="fa-solid fa-camera"></i>
+            </button>
+
+            <button id="btn-motion" onclick="app.toggleMotion()" class="float-btn w-10 h-10 absolute top-52 right-20 z-50 hidden" aria-label="Ativar detecção de movimento" aria-pressed="false">
+                <i class="fa-solid fa-person-running" id="icon-motion"></i>
+            </button>
+
+            <button id="btn-talk" class="talk-btn hidden" onpointerdown="app.startTalk(event)" onpointerup="app.stopTalk()" onpointercancel="app.stopTalk()" onpointerleave="app.stopTalk()" oncontextmenu="return false" aria-label="Segurar para falar">
                 <i class="fa-solid fa-microphone"></i>
             </button>
 
@@ -176,7 +192,7 @@
             <span id="loader-txt" class="text-xs font-mono text-emerald-600 tracking-[0.2em] font-bold">ESTABELECENDO CONEXÃO...</span>
         </div>
 
-        <div id="stealth-layer" ondblclick="ui.toggleStealth()"></div>
+        <div id="stealth-layer" style="display:none" ondblclick="ui.toggleStealth()"></div>
 
         <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 z-[70] bg-zinc-950 border border-emerald-500/50 text-emerald-100 text-sm font-bold px-5 py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] opacity-0 pointer-events-none transition-opacity duration-300 max-w-[85%] text-center"></div>
     </div>
@@ -185,10 +201,10 @@
         <div class="w-full max-w-sm bg-zinc-950 border border-emerald-900/50 rounded-2xl p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.15)]">
             <i class="fa-solid fa-qrcode text-3xl text-emerald-500 mb-3 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]"></i>
             <h2 class="text-sm font-bold text-white tracking-tight mb-3">Convidar espectador</h2>
-            <div class="bg-white p-2 rounded-xl inline-block">
-                <img id="share-qr" src="" alt="QR code de acesso" width="180" height="180">
+            <div class="bg-white p-2 rounded-xl inline-block min-w-[196px] min-h-[196px] flex items-center justify-center">
+                <div id="share-qr" role="img" aria-label="QR code de acesso"></div>
             </div>
-            <p class="text-[10px] text-emerald-600 mt-3 mb-1">Escanear abre o app já preenchido</p>
+            <p class="text-[10px] text-emerald-600 mt-3 mb-1">Escanear abre o app já preenchido. Quem tiver o link terá acesso à câmera: compartilhe só com quem você confia.</p>
             <button onclick="ui.copyShareLink()" id="btn-copy-share" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-black font-bold py-3 rounded-xl transition-all">
                 <i class="fa-solid fa-copy mr-1"></i> COPIAR LINK
             </button>
@@ -241,7 +257,7 @@
             const key = 'sc_salt_' + baseId;
             let salt = localStorage.getItem(key);
             if (!salt) {
-                salt = Math.random().toString(36).slice(2, 7);
+                salt = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
                 localStorage.setItem(key, salt);
             }
             return salt;
@@ -252,15 +268,42 @@
 
         const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
+        // === AUTENTICAÇÃO POR DESAFIO-RESPOSTA ===
+        // A câmera envia um nonce aleatório e o espectador responde com um HMAC
+        // derivado da senha. A senha em si não trafega e uma resposta capturada
+        // não serve para outra conexão, porque o nonce muda sempre.
+        const bytesToHex = (bytes) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        const randomHex = (length = 24) => bytesToHex(crypto.getRandomValues(new Uint8Array(length)));
+        const signAuthChallenge = async (pin, nonce) => {
+            const enc = new TextEncoder();
+            const digest = await crypto.subtle.digest('SHA-256', enc.encode('SecurityCam auth v2:' + pin));
+            const key = await crypto.subtle.importKey('raw', digest, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+            const signature = await crypto.subtle.sign('HMAC', key, enc.encode(nonce));
+            return bytesToHex(new Uint8Array(signature));
+        };
+        const safeEqual = (a, b) => {
+            if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+            let diff = 0;
+            for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+            return diff === 0;
+        };
+
         // === WAKE LOCK RESILIENTE ===
         let wakeLock = null;
         const requestWakeLock = async () => {
-            try { 
-                wakeLock = await navigator.wakeLock.request('screen'); 
-            } catch (err) { console.warn("WakeLock falhou:", err); }
+            if (!('wakeLock' in navigator) || wakeLock) return;
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; });
+            } catch (err) { wakeLock = null; }
+        };
+        const releaseWakeLock = async () => {
+            if (!wakeLock) return;
+            try { await wakeLock.release(); } catch(e) {}
+            wakeLock = null;
         };
         document.addEventListener('visibilitychange', () => {
-            if (wakeLock !== null && document.visibilityState === 'visible') {
+            if (document.visibilityState === 'visible' && typeof app !== 'undefined' && app.role) {
                 requestWakeLock();
             }
             if (document.visibilityState === 'visible' && typeof app !== 'undefined' && app.lastCreds) {
@@ -283,14 +326,15 @@
             }
         });
 
-        const syncFitIcon = () => {
-            const i = document.getElementById('icon-fit'), v = document.getElementById('vid-main');
-            if (!i || !v) return;
-            if (document.fullscreenElement) { i.classList.replace('fa-expand','fa-compress'); v.classList.add('filled'); }
-            else { i.classList.replace('fa-compress','fa-expand'); v.classList.remove('filled'); }
-        };
-        document.addEventListener('fullscreenchange', syncFitIcon);
-        document.addEventListener('webkitfullscreenchange', syncFitIcon);
+        // Toque duplo no vídeo alterna tela cheia sem mexer no ajuste de preenchimento.
+        document.addEventListener('dblclick', async (event) => {
+            if (event.target.id !== 'vid-main') return;
+            const stage = document.getElementById('ui-app');
+            try {
+                if (!document.fullscreenElement) await stage.requestFullscreen();
+                else await document.exitFullscreen();
+            } catch(e) {}
+        });
 
         // Kick periódico: se o navegador pausar a mídia sozinho (economia de energia,
         // política de autoplay) enquanto deveria estar tocando, tenta retomar sem
@@ -315,35 +359,26 @@
             setMode: (m) => {
                 ui.mode = m;
                 const bC=document.getElementById('tab-cam'), bM=document.getElementById('tab-mon'), bS=document.getElementById('btn-start');
-                const list=document.getElementById('saved-list-container'), inp=document.getElementById('inp-name');
+                const list=document.getElementById('saved-list-container'), inp=document.getElementById('inp-name'), savePin=document.getElementById('save-pin-row');
                 if (m === 'camera') {
                     bC.className="flex-1 py-3 text-xs font-bold rounded-lg bg-emerald-600 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all";
                     bM.className="flex-1 py-3 text-xs font-bold rounded-lg text-emerald-600 hover:text-emerald-400 transition-all bg-transparent shadow-none";
                     bS.innerHTML=`<i class="fa-solid fa-video mr-2"></i> TRANSMITIR`;
-                    list.classList.add('hidden'); inp.classList.add('hidden');
+                    list.classList.add('hidden'); inp.classList.add('hidden'); savePin.classList.add('hidden'); savePin.classList.remove('flex');
                 } else {
                     bM.className="flex-1 py-3 text-xs font-bold rounded-lg bg-emerald-600 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all";
                     bC.className="flex-1 py-3 text-xs font-bold rounded-lg text-emerald-600 hover:text-emerald-400 transition-all bg-transparent shadow-none";
                     bS.innerHTML=`<i class="fa-solid fa-eye mr-2"></i> ASSISTIR`;
-                    list.classList.remove('hidden'); inp.classList.remove('hidden');
+                    list.classList.remove('hidden'); inp.classList.remove('hidden'); savePin.classList.remove('hidden'); savePin.classList.add('flex');
                     storage.renderList();
                 }
             },
             log: (msg) => { const e=document.getElementById('log'); e.innerText=msg; if(msg) setTimeout(()=>e.innerText="", 4000); },
-            toggleFit: async () => {
+            toggleFit: () => {
                 const v = document.getElementById('vid-main'), i = document.getElementById('icon-fit');
-                const stage = document.getElementById('ui-app');
-                try {
-                    if (!document.fullscreenElement) {
-                        if (stage.requestFullscreen) await stage.requestFullscreen();
-                        else if (stage.webkitRequestFullscreen) await stage.webkitRequestFullscreen();
-                    } else {
-                        if (document.exitFullscreen) await document.exitFullscreen();
-                        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-                    }
-                } catch(e) { /* alguns navegadores exigem gesto direto do usuário; ignora se falhar */ }
-                if(v.classList.contains('filled')) { v.classList.remove('filled'); i.classList.replace('fa-compress','fa-expand'); }
-                else { v.classList.add('filled'); i.classList.replace('fa-expand','fa-compress'); }
+                const filled = v.classList.toggle('filled');
+                i.classList.toggle('fa-compress', filled);
+                i.classList.toggle('fa-expand', !filled);
             },
             toggleStealth: () => {
                 const el = document.getElementById('stealth-layer');
@@ -365,20 +400,42 @@
             },
             toggleShare: (show) => {
                 if (show && app.myFullId) {
-                    const link = `${location.origin}${location.pathname}?id=${encodeURIComponent(app.myFullId)}&pin=${encodeURIComponent(app.myPin)}`;
-                    document.getElementById('share-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`;
+                    // Fragmento (#) não é enviado ao servidor que hospeda a página.
+                    const link = `${location.origin}${location.pathname}#id=${encodeURIComponent(app.myFullId)}&pin=${encodeURIComponent(app.myPin)}`;
                     app.shareLink = link;
+                    const qrEl = document.getElementById('share-qr');
+                    qrEl.innerHTML = '';
+                    if (window.QRCode) {
+                        new QRCode(qrEl, { text: link, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+                    } else {
+                        qrEl.textContent = 'QR indisponível: use o botão copiar link.';
+                    }
+                }
+                if (!show) {
+                    document.getElementById('share-qr').innerHTML = '';
+                    app.shareLink = null;
                 }
                 document.getElementById('share-overlay').classList.toggle('hidden', !show);
             },
-            copyShareLink: () => {
+            copyShareLink: async () => {
                 if (!app.shareLink) return;
-                navigator.clipboard.writeText(app.shareLink).then(() => {
-                    const btn = document.getElementById('btn-copy-share');
-                    const original = btn.innerHTML;
+                const btn = document.getElementById('btn-copy-share');
+                const original = btn.innerHTML;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(app.shareLink);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = app.shareLink;
+                        ta.style.position = 'fixed'; ta.style.opacity = '0';
+                        document.body.appendChild(ta); ta.select();
+                        document.execCommand('copy'); ta.remove();
+                    }
                     btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> COPIADO!';
-                    setTimeout(() => { btn.innerHTML = original; }, 2000);
-                }).catch(() => ui.log("Não foi possível copiar"));
+                } catch(e) {
+                    btn.innerHTML = 'NÃO FOI POSSÍVEL COPIAR';
+                }
+                setTimeout(() => { btn.innerHTML = original; }, 2000);
             },
             toast: (msg) => {
                 const el = document.getElementById('toast');
@@ -391,11 +448,18 @@
 
         // === STORAGE ===
         const storage = {
-            get: () => JSON.parse(localStorage.getItem('sc_cams_v30') || '[]'),
+            get: () => {
+                try {
+                    const list = JSON.parse(localStorage.getItem('sc_cams_v30') || '[]');
+                    if (!Array.isArray(list)) return [];
+                    return list.filter(c => c && typeof c.id === 'string' && c.id)
+                        .map(c => ({ name: String(c.name || `Term. ${c.id.slice(-3)}`), id: c.id, pin: typeof c.pin === 'string' ? c.pin : '' }));
+                } catch(e) { return []; }
+            },
             add: (name, id, pin) => {
                 const list = storage.get().filter(c => c.id !== id);
-                list.push({name: name || `Term. ${id.slice(-3)}`, id, pin});
-                localStorage.setItem('sc_cams_v30', JSON.stringify(list));
+                list.push({name: name || `Term. ${id.slice(-3)}`, id, pin: pin || ''});
+                localStorage.setItem('sc_cams_v30', JSON.stringify(list.slice(-20)));
             },
             remove: (id) => {
                 localStorage.setItem('sc_cams_v30', JSON.stringify(storage.get().filter(c => c.id !== id)));
@@ -447,10 +511,17 @@
 
         // === APP LOGIC ===
         const app = {
-            peer: null, localStream: null, micStream: null, activeCall: null,
-            monitors: [], currentFacing: 'environment', role: null, lastCreds: null, reconnectTimer: null, mediaConstraints: null,
-            cameraLockedUntil: 0, pinFailCount: 0, pinFailWindowStart: 0, myFullId: null, myPin: null, shareLink: null,
-            mediaRecorder: null, recordedChunks: [],
+            peer: null, localStream: null, micStream: null, activeCall: null, dataConn: null,
+            monitors: [], mediaCalls: new Map(), intercomCall: null, talkCall: null, talking: false,
+            currentFacing: 'environment', role: null, lastCreds: null, reconnectTimer: null, mediaConstraints: null,
+            cameraLockedUntil: Number(localStorage.getItem('sc_lock_until') || 0),
+            pinFailCount: Number(localStorage.getItem('sc_pin_fails') || 0),
+            pinFailWindowStart: Number(localStorage.getItem('sc_pin_window') || 0),
+            myFullId: null, myPin: null, shareLink: null, session: 0, starting: false, healing: new Set(),
+            mediaRecorder: null, recordedChunks: [], recordedBytes: 0, recordingStartedAt: 0,
+            recordingTimer: null, recordingAutoStopTimer: null, recordingMimeType: '',
+            motionEnabled: false, motionTimer: null, motionPrevFrame: null, motionCanvas: null,
+            motionLastAlertAt: 0, motionAutoRecording: false,
 
             broadcastViewerCount: () => {
                 const n = app.monitors.length;
@@ -470,12 +541,16 @@
                 if (app.pinFailCount >= 8) {
                     app.cameraLockedUntil = now + 5 * 60000; // 5 minutos de bloqueio total
                     app.pinFailCount = 0;
-                    ui.log("Muitas tentativas de PIN erradas — bloqueado 5min");
+                    ui.toast("Muitas tentativas de senha erradas — bloqueado por 5 minutos");
                 }
+                localStorage.setItem('sc_lock_until', String(app.cameraLockedUntil || 0));
+                localStorage.setItem('sc_pin_fails', String(app.pinFailCount || 0));
+                localStorage.setItem('sc_pin_window', String(app.pinFailWindowStart || 0));
             },
 
             healLocalTrack: async (kind) => {
-                if (!app.localStream || app.role !== 'camera') return;
+                if (!app.localStream || app.role !== 'camera' || app.healing.has(kind)) return;
+                app.healing.add(kind);
                 ui.log(kind === 'audio' ? "Microfone caiu, recuperando..." : "Câmera caiu, recuperando...");
                 try {
                     const c = app.mediaConstraints || {};
@@ -485,7 +560,7 @@
                     if (!newTrack) return;
 
                     const oldTrack = kind === 'audio' ? app.localStream.getAudioTracks()[0] : app.localStream.getVideoTracks()[0];
-                    if (oldTrack) app.localStream.removeTrack(oldTrack);
+                    if (oldTrack) { app.localStream.removeTrack(oldTrack); oldTrack.stop(); }
                     app.localStream.addTrack(newTrack);
                     newTrack.onended = () => app.healLocalTrack(newTrack.kind);
 
@@ -499,8 +574,27 @@
                         }));
                     }
                 } catch(e) {
-                    ui.log("Falha ao recuperar " + (kind === 'audio' ? "microfone" : "câmera"));
+                    ui.toast("Falha ao recuperar " + (kind === 'audio' ? "microfone" : "câmera"));
+                } finally {
+                    app.healing.delete(kind);
                 }
+            },
+
+            cleanupPeer: () => {
+                clearTimeout(app.reconnectTimer);
+                app.reconnectTimer = null;
+                app.monitors.forEach(conn => { try { conn.close(); } catch(e) {} });
+                app.monitors = [];
+                app.mediaCalls.forEach(call => { try { call.close(); } catch(e) {} });
+                app.mediaCalls.clear();
+                [app.activeCall, app.intercomCall, app.talkCall, app.dataConn].forEach(item => {
+                    if (item) { try { item.close(); } catch(e) {} }
+                });
+                app.activeCall = null; app.intercomCall = null; app.talkCall = null; app.dataConn = null;
+                if (app.peer && !app.peer.destroyed) {
+                    try { app.peer.removeAllListeners(); app.peer.destroy(); } catch(e) {}
+                }
+                app.peer = null;
             },
 
             saveAndStart: (e) => {
@@ -508,13 +602,22 @@
                 const name = document.getElementById('inp-name').value.trim();
                 const id = document.getElementById('inp-id').value.trim().replace(/\s/g,'').toLowerCase();
                 const pin = document.getElementById('inp-pin').value.trim();
-                if(!id||!pin) return ui.log("Preencha ID e PIN");
-                if (ui.mode === 'monitor') storage.add(name, id, pin);
+                if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(id)) return ui.log("ID: use 3+ letras, números, hífen ou underline");
+                if (pin.length < 6) return ui.log("A senha precisa ter pelo menos 6 caracteres");
+                if (ui.mode === 'monitor') {
+                    const savePin = document.getElementById('chk-save-pin').checked;
+                    storage.add(name, id, savePin ? pin : '');
+                }
                 app.start(id, pin);
             },
             load: (id, pin) => {
                 document.getElementById('inp-id').value = id;
-                document.getElementById('inp-pin').value = pin;
+                document.getElementById('inp-pin').value = pin || '';
+                if (!pin) {
+                    ui.log("Digite a senha desta câmera para conectar");
+                    document.getElementById('inp-pin').focus();
+                    return;
+                }
                 app.start(id, pin);
             },
             start: async (id, pin) => {
@@ -532,367 +635,780 @@
                 }
             },
             stop: () => {
+                app.session++;
+                app.role = null; app.lastCreds = null; app.starting = false;
+                app.stopMotion(false);
                 if (app.mediaRecorder && app.mediaRecorder.state === 'recording') app.mediaRecorder.stop();
-                if(app.localStream) { app.localStream.getTracks().forEach(t=>t.stop()); app.localStream=null; }
-                if(app.micStream) { app.micStream.getTracks().forEach(t=>t.stop()); app.micStream=null; }
-                if(app.activeCall) { app.activeCall.close(); }
-                if(app.peer) { app.peer.destroy(); app.peer=null; }
-                
-                app.monitors = []; app.activeCall = null;
-                app.role = null; app.lastCreds = null;
-                clearTimeout(app.reconnectTimer);
+                app.cleanupPeer();
+                if (app.localStream) { app.localStream.getTracks().forEach(t => t.stop()); app.localStream = null; }
+                if (app.micStream) { app.micStream.getTracks().forEach(t => t.stop()); app.micStream = null; }
+                app.talking = false;
+                app.myFullId = null; app.myPin = null; app.shareLink = null;
+                releaseWakeLock();
+                const keepAlive = document.getElementById('keep-alive');
+                keepAlive.pause(); keepAlive.currentTime = 0;
                 const v = document.getElementById('vid-main');
-                v.srcObject = null;
-                
+                v.srcObject = null; v.classList.remove('filled', 'offline');
+                document.getElementById('audio-intercom').srcObject = null;
+                document.getElementById('share-qr').innerHTML = '';
+
                 document.getElementById('ui-app').classList.add('hidden');
                 document.getElementById('ui-setup').classList.remove('hidden');
                 document.getElementById('loader').classList.remove('hidden');
                 document.getElementById('stealth-layer').style.display = 'none';
-                ['btn-talk','btn-swap','btn-sound','btn-fit','btn-share','btn-record','btn-record-cam','badge-viewers','badge-status','btn-stealth', 'reconnect-overlay'].forEach(i=>document.getElementById(i).classList.add('hidden'));
-                
-                if(ui.mode === 'monitor') storage.renderList();
+                ['btn-talk','btn-swap','btn-sound','btn-fit','btn-share','btn-record','btn-record-cam','btn-snapshot','btn-motion','badge-viewers','badge-status','badge-recording','btn-stealth','reconnect-overlay','share-overlay'].forEach(i => document.getElementById(i).classList.add('hidden'));
+                document.getElementById('btn-talk').classList.remove('talking');
+
+                if (ui.mode === 'monitor') storage.renderList();
             },
 
             // CAMERA
             startCamera: async (myId, pin) => {
+                if (app.starting) return;
+                app.starting = true;
+                const session = ++app.session;
                 app.role = 'camera';
                 app.lastCreds = { myId, pin };
+                app.cleanupPeer();
                 document.getElementById('badge-viewers').classList.remove('hidden');
                 document.getElementById('btn-stealth').classList.remove('hidden');
                 document.getElementById('btn-fit').classList.remove('hidden');
                 document.getElementById('btn-share').classList.remove('hidden');
                 document.getElementById('btn-record-cam').classList.remove('hidden');
+                document.getElementById('btn-snapshot').classList.remove('hidden');
+                document.getElementById('loader').classList.remove('hidden');
                 document.getElementById('loader-txt').innerText = "INICIALIZANDO LENTES...";
+                document.getElementById('conn-status').innerText = "SYS.ONLINE";
+
+                const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 };
+                const constraints = {
+                    audio: audioConstraints,
+                    video: {
+                        ...(isMobile ? { facingMode: app.currentFacing } : {}),
+                        width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 }
+                    }
+                };
 
                 try {
-                    let constraints = isMobile 
-                        ? { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }, video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } } }
-                        : { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } } };
-
-                    try {
-                        app.localStream = await navigator.mediaDevices.getUserMedia(constraints);
-                        if(isMobile) app.currentFacing = 'environment';
-                    } catch(err1) {
-                        app.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-                        if(isMobile) app.currentFacing = 'user';
+                    let stream = app.localStream;
+                    const hasLiveVideo = stream && stream.getVideoTracks().some(t => t.readyState === 'live');
+                    if (!hasLiveVideo) {
+                        if (stream) stream.getTracks().forEach(t => t.stop());
+                        try {
+                            stream = await navigator.mediaDevices.getUserMedia(constraints);
+                        } catch(err1) {
+                            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                            if (isMobile) app.currentFacing = 'user';
+                        }
                     }
+                    if (session !== app.session || app.role !== 'camera') {
+                        stream.getTracks().forEach(t => t.stop());
+                        if (app.localStream === stream) app.localStream = null;
+                        return;
+                    }
+                    app.localStream = stream;
                     app.mediaConstraints = constraints;
-                    
                     const v = document.getElementById('vid-main');
                     v.srcObject = app.localStream;
-                    v.muted = true; 
-                    if(isMobile) document.getElementById('btn-swap').classList.remove('hidden');
-
+                    v.muted = true;
+                    if (isMobile) document.getElementById('btn-swap').classList.remove('hidden');
                     app.localStream.getTracks().forEach(track => {
-                        track.onended = () => app.healLocalTrack(track.kind);
+                        if (!track._securityCamBound) {
+                            track._securityCamBound = true;
+                            track.onended = () => app.healLocalTrack(track.kind);
+                        }
                     });
+                } catch(e) {
+                    app.starting = false;
+                    ui.toast("Sem acesso à câmera ou ao microfone");
+                    app.stop();
+                    return;
+                }
 
-                } catch(e) { 
-                    ui.toast("Sem acesso à câmera"); 
-                    app.stop(); return; 
+                if (typeof Peer === 'undefined') {
+                    app.starting = false;
+                    ui.toast("Não foi possível carregar a conexão. Verifique a internet e tente de novo.");
+                    app.stop();
+                    return;
                 }
 
                 document.getElementById('loader-txt').innerText = "CONECTANDO AO SERVIDOR...";
-                app.peer = new Peer(myId, { debug: 1, config: ICE_SERVERS });
-                
-                app.peer.on('open', () => { 
-                    document.getElementById('loader').classList.add('hidden'); 
+                const peer = new Peer(myId, { debug: 0, config: ICE_SERVERS });
+                app.peer = peer;
+                app.starting = false;
+
+                peer.on('open', () => {
+                    if (session !== app.session) return;
+                    document.getElementById('loader').classList.add('hidden');
                     document.getElementById('badge-status').classList.remove('hidden');
                 });
-                
-                app.peer.on('error', e => {
-                    if(e.type==='unavailable-id') { ui.toast("Esse ID já está em uso, escolha outro"); app.stop(); }
-                    else ui.log("Erro: " + e.type);
+
+                peer.on('error', e => {
+                    if (session !== app.session || app.role !== 'camera') return;
+                    if (e.type === 'unavailable-id') {
+                        ui.toast("Esse ID já está em uso, escolha outro");
+                        app.stop();
+                    } else {
+                        ui.toast("Erro de conexão: " + e.type);
+                    }
                 });
 
-                app.peer.on('disconnected', () => {
-                    // Sinalização caiu (ex: rede instável) mas o peer ainda está vivo:
-                    // reconnect() recupera a MESMA identidade (ID), sem isso os espectadores
-                    // que já salvaram essa câmera deixariam de conseguir conectar.
-                    ui.log("Sinal perdido, reconectando...");
+                peer.on('disconnected', () => {
+                    if (session !== app.session || app.role !== 'camera') return;
+                    ui.toast("Sinal perdido, reconectando...");
                     setTimeout(() => {
-                        if (app.peer && !app.peer.destroyed) {
-                            try { app.peer.reconnect(); } catch(e) {}
+                        if (session === app.session && app.peer === peer && !peer.destroyed) {
+                            try { peer.reconnect(); } catch(e) {}
                         }
                     }, 1500);
                 });
 
-                app.peer.on('close', () => {
-                    // Peer morreu de vez (raro): só recriar do zero resolve, com o mesmo ID/PIN
-                    if (app.role === 'camera' && app.lastCreds) {
-                        ui.log("Conexão encerrada, reiniciando...");
-                        setTimeout(() => app.startCamera(app.lastCreds.myId, app.lastCreds.pin), 1500);
+                peer.on('close', () => {
+                    if (session === app.session && app.role === 'camera' && app.lastCreds) {
+                        ui.toast("Conexão encerrada, reiniciando...");
+                        setTimeout(() => {
+                            if (app.role === 'camera' && app.lastCreds) app.startCamera(app.lastCreds.myId, app.lastCreds.pin);
+                        }, 1500);
                     }
                 });
 
-                app.peer.on('connection', conn => {
-                    // Lockout global: se alguém já esgotou tentativas reconectando várias vezes,
-                    // bloqueia novas tentativas por um tempo, independente da conexão usada.
-                    if (Date.now() < (app.cameraLockedUntil || 0)) {
+                peer.on('connection', conn => {
+                    if (session !== app.session || Date.now() < (app.cameraLockedUntil || 0)) {
                         conn.close();
                         return;
                     }
 
-                    let pinAttempts = 0;
+                    let attempts = 0;
                     let authorized = false;
-                    conn.on('data', data => {
+                    let authInProgress = false;
+                    let nonce = randomHex(24);
+                    let challengeSent = false;
+                    let heartbeatInterval = null;
+                    let iceGraceTimer = null;
+
+                    const sendChallenge = () => {
+                        if (challengeSent || authorized) return;
+                        challengeSent = true;
+                        try { conn.send({ type: 'auth-challenge', version: 2, nonce }); } catch(e) {}
+                    };
+                    const authTimer = setTimeout(() => { if (!authorized) conn.close(); }, 12000);
+                    conn.on('open', sendChallenge);
+                    setTimeout(() => { if (conn.open) sendChallenge(); }, 300);
+
+                    const cleanupConnection = () => {
+                        clearTimeout(authTimer);
+                        clearTimeout(iceGraceTimer);
+                        if (heartbeatInterval) clearInterval(heartbeatInterval);
+                        const wasMonitor = app.monitors.includes(conn);
+                        app.monitors = app.monitors.filter(m => m !== conn);
+                        const call = app.mediaCalls.get(conn.peer);
+                        if (call) {
+                            app.mediaCalls.delete(conn.peer);
+                            try { call.close(); } catch(e) {}
+                        }
+                        if (wasMonitor) app.broadcastViewerCount();
+                    };
+                    conn.on('close', cleanupConnection);
+                    conn.on('error', cleanupConnection);
+
+                    conn.on('data', async data => {
+                        if (session !== app.session) return;
                         if (authorized) {
-                            // Pós-autenticação: só tratamos respostas de heartbeat (pong) por aqui
                             if (data && data.pong) conn._lastPong = Date.now();
                             return;
                         }
-                        if (pinAttempts >= 3 || Date.now() < (app.cameraLockedUntil || 0)) {
-                            conn.close();
-                            return;
-                        }
-                        if (data.auth !== pin) {
-                            pinAttempts++;
+                        if (authInProgress) return;
+                        if (!data || data.type !== 'auth-response' || typeof data.proof !== 'string') {
+                            attempts++;
                             app.registerPinFailure();
-                            if (pinAttempts >= 3) conn.close();
+                            if (attempts >= 3) conn.close();
                             return;
                         }
-                        authorized = true;
-                        {
-                            app.monitors = app.monitors.filter(m => m.peer !== conn.peer);
-                            app.monitors.push(conn);
-                            app.broadcastViewerCount();
 
-                            const call = app.peer.call(conn.peer, app.localStream);
-                            
-                            // Otimização de bitrate
-                            const sender = call.peerConnection.getSenders().find(s=>s.track.kind==='video');
-                            if(sender) {
-                                const p = sender.getParameters();
-                                if(!p.encodings) p.encodings=[{}];
-                                p.encodings[0].maxBitrate = 400000; // Leve redução para garantir fluidez no 4G
-                                sender.setParameters(p).catch(()=>{});
+                        authInProgress = true;
+                        const expected = await signAuthChallenge(pin, nonce);
+                        authInProgress = false;
+                        if (!safeEqual(data.proof, expected)) {
+                            attempts++;
+                            app.registerPinFailure();
+                            if (attempts >= 3 || Date.now() < (app.cameraLockedUntil || 0)) {
+                                try { conn.send({ type: 'auth-failed' }); } catch(e) {}
+                                conn.close();
+                                return;
                             }
-                            
-                            conn.on('close', () => { 
-                                app.monitors = app.monitors.filter(c=>c.peer!==conn.peer); 
-                                app.broadcastViewerCount();
-                                clearInterval(heartbeatInterval);
-                            });
+                            nonce = randomHex(24);
+                            challengeSent = false;
+                            sendChallenge();
+                            return;
+                        }
 
-                            // Heartbeat: pega conexões "zumbis" que ficam com ICE 'connected' mas
-                            // não trocam mais dados de verdade (acontece em relays TURN instáveis).
-                            conn._lastPong = Date.now();
-                            const heartbeatInterval = setInterval(() => {
-                                if (Date.now() - conn._lastPong > 35000) {
-                                    clearInterval(heartbeatInterval);
-                                    conn.close();
-                                    return;
-                                }
-                                try { conn.send({ ping: Date.now() }); } catch(e) {}
-                            }, 15000);
+                        authorized = true;
+                        clearTimeout(authTimer);
+                        try { conn.send({ type: 'auth-ok' }); } catch(e) {}
 
-                            let iceGraceTimer = null;
+                        app.monitors
+                            .filter(m => m.peer === conn.peer && m !== conn)
+                            .forEach(old => { try { old.close(); } catch(e) {} });
+                        app.monitors = app.monitors.filter(m => m.peer !== conn.peer);
+                        app.monitors.push(conn);
+                        app.broadcastViewerCount();
+
+                        const previousCall = app.mediaCalls.get(conn.peer);
+                        if (previousCall) { try { previousCall.close(); } catch(e) {} }
+                        const call = peer.call(conn.peer, app.localStream);
+                        app.mediaCalls.set(conn.peer, call);
+                        call.on('close', () => {
+                            if (app.mediaCalls.get(conn.peer) === call) app.mediaCalls.delete(conn.peer);
+                        });
+                        call.on('error', () => {
+                            if (app.mediaCalls.get(conn.peer) === call) app.mediaCalls.delete(conn.peer);
+                        });
+
+                        const sender = call.peerConnection && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                        if (sender) {
+                            const params = sender.getParameters();
+                            if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+                            params.encodings[0].maxBitrate = 400000;
+                            sender.setParameters(params).catch(() => {});
+                        }
+
+                        conn._lastPong = Date.now();
+                        heartbeatInterval = setInterval(() => {
+                            if (Date.now() - conn._lastPong > 35000) {
+                                conn.close();
+                                return;
+                            }
+                            try { conn.send({ ping: Date.now() }); } catch(e) {}
+                        }, 15000);
+
+                        if (conn.peerConnection) {
                             conn.peerConnection.oniceconnectionstatechange = () => {
                                 const state = conn.peerConnection.iceConnectionState;
-                                if(state === 'disconnected') {
-                                    // Espera um pouco antes de remover: quedas curtas de rede costumam
-                                    // se recuperar sozinhas, remover na hora causava contagem "bugada".
+                                if (state === 'disconnected') {
                                     clearTimeout(iceGraceTimer);
                                     iceGraceTimer = setTimeout(() => {
-                                        if(conn.peerConnection.iceConnectionState === 'disconnected' || conn.peerConnection.iceConnectionState === 'failed') {
-                                            app.monitors = app.monitors.filter(m => m.peer !== conn.peer);
-                                            app.broadcastViewerCount();
-                                        }
+                                        const current = conn.peerConnection.iceConnectionState;
+                                        if (current === 'disconnected' || current === 'failed') conn.close();
                                     }, 8000);
-                                } else if(state === 'connected' || state === 'completed') {
+                                } else if (state === 'connected' || state === 'completed') {
                                     clearTimeout(iceGraceTimer);
+                                } else if (state === 'failed' || state === 'closed') {
+                                    conn.close();
                                 }
-                            }
+                            };
                         }
                     });
                 });
-                
-                app.peer.on('call', call => { 
-                    call.answer(); 
-                    call.on('stream', st => { 
-                        const a=document.getElementById('audio-intercom'); 
-                        a.srcObject=st; 
-                        a.play().catch(()=>{}); 
-                    }); 
+
+                peer.on('call', call => {
+                    const authorized = app.monitors.some(m => m.peer === call.peer);
+                    if (session !== app.session || !authorized) {
+                        try { call.close(); } catch(e) {}
+                        return;
+                    }
+                    if (app.intercomCall) { try { app.intercomCall.close(); } catch(e) {} }
+                    app.intercomCall = call;
+                    call.answer();
+                    call.on('stream', stream => {
+                        if (app.intercomCall !== call) return;
+                        const audio = document.getElementById('audio-intercom');
+                        audio.srcObject = stream;
+                        audio.play().catch(() => {});
+                    });
+                    const clearIntercom = () => {
+                        if (app.intercomCall === call) {
+                            app.intercomCall = null;
+                            document.getElementById('audio-intercom').srcObject = null;
+                        }
+                    };
+                    call.on('close', clearIntercom);
+                    call.on('error', clearIntercom);
                 });
+            },
+
+            scheduleReconnect: (targetId, pin, session, delay = 3000) => {
+                clearTimeout(app.reconnectTimer);
+                app.reconnectTimer = setTimeout(() => {
+                    if (session !== app.session || app.role !== 'monitor') return;
+                    if (app.peer && !app.peer.destroyed && app.peer.open) app.connect(targetId, pin, session);
+                    else app.startMonitor(targetId, pin);
+                }, delay);
             },
 
             // MONITOR
             startMonitor: (targetId, pin) => {
+                const session = ++app.session;
                 app.role = 'monitor';
                 app.lastCreds = { targetId, pin };
-                // Garante que não sobra peer antigo vivo (conexões fantasmas) antes de recriar
-                if (app.peer && !app.peer.destroyed) {
-                    try { app.peer.removeAllListeners(); app.peer.destroy(); } catch(e) {}
-                }
-                app.activeCall = null;
+                app.cleanupPeer();
+                app.stopMotion(false);
 
                 document.getElementById('loader').classList.remove('hidden');
                 document.getElementById('btn-talk').classList.remove('hidden');
                 document.getElementById('btn-fit').classList.remove('hidden');
                 document.getElementById('btn-record').classList.remove('hidden');
+                document.getElementById('btn-snapshot').classList.remove('hidden');
+                document.getElementById('btn-motion').classList.remove('hidden');
                 document.getElementById('badge-status').classList.remove('hidden');
                 document.getElementById('loader-txt').innerText = "BUSCANDO SINAL...";
-                
-                app.peer = new Peer(null, { debug: 1, config: ICE_SERVERS });
-                app.peer.on('open', () => {
-                    app.connect(targetId, pin);
-                    // Handler de 'call' registrado uma única vez por peer, não a cada reconexão
-                    app.peer.on('call', call => {
-                        app.activeCall = call; call.answer();
-                        call.on('stream', stream => {
-                            document.getElementById('loader').classList.add('hidden');
-                            ui.showReconnect(false);
-                            const v = document.getElementById('vid-main');
-                            v.srcObject = stream; v.muted = false;
-                            v.setAttribute('playsinline', '');
-                            v.play().catch(() => { v.muted = true; v.play(); document.getElementById('btn-sound').classList.remove('hidden'); });
+                document.getElementById('conn-status').innerText = "BUSCANDO...";
 
-                            // WATCHDOG NATIVO (Otimizado para bateria)
-                            if (v._watchdogHandler) v.removeEventListener('timeupdate', v._watchdogHandler);
-                            v._watchdogHandler = () => {
-                                if(v.paused || ui.mode !== 'monitor') return;
-                                if(v.buffered.length > 0) {
-                                    const diff = v.buffered.end(0) - v.currentTime;
-                                    // Só corrige se o atraso for maior que 1 segundo, poupando CPU
-                                    if(diff > 1.0) v.currentTime = v.buffered.end(0);
-                                }
-                            };
-                            v.addEventListener('timeupdate', v._watchdogHandler);
+                if (typeof Peer === 'undefined') {
+                    ui.toast("Não foi possível carregar a conexão. Verifique a internet e tente de novo.");
+                    app.stop();
+                    return;
+                }
+
+                const peer = new Peer(null, { debug: 0, config: ICE_SERVERS });
+                app.peer = peer;
+
+                peer.on('call', call => {
+                    if (session !== app.session || call.peer !== targetId) {
+                        try { call.close(); } catch(e) {}
+                        return;
+                    }
+                    if (app.activeCall && app.activeCall !== call) {
+                        try { app.activeCall.close(); } catch(e) {}
+                    }
+                    app.activeCall = call;
+                    call.answer();
+                    call.on('stream', stream => {
+                        if (session !== app.session || app.activeCall !== call) return;
+                        document.getElementById('loader').classList.add('hidden');
+                        ui.showReconnect(false);
+                        document.getElementById('conn-status').innerText = "SYS.ONLINE";
+                        const v = document.getElementById('vid-main');
+                        v.srcObject = stream;
+                        v.muted = false;
+                        v.setAttribute('playsinline', '');
+                        v.play().catch(() => {
+                            v.muted = true;
+                            v.play().catch(() => {});
+                            document.getElementById('btn-sound').classList.remove('hidden');
                         });
-                        call.on('close', () => {
-                            ui.showReconnect(true);
-                            if (app.mediaRecorder && app.mediaRecorder.state === 'recording') app.mediaRecorder.stop();
-                        });
+
+                        if (v._watchdogHandler) v.removeEventListener('timeupdate', v._watchdogHandler);
+                        v._watchdogHandler = () => {
+                            if (v.paused || app.role !== 'monitor' || !v.buffered.length) return;
+                            const diff = v.buffered.end(0) - v.currentTime;
+                            if (diff > 1.0) v.currentTime = v.buffered.end(0);
+                        };
+                        v.addEventListener('timeupdate', v._watchdogHandler);
                     });
+                    const onCallEnd = () => {
+                        if (session !== app.session || app.activeCall !== call) return;
+                        app.activeCall = null;
+                        ui.showReconnect(true);
+                        document.getElementById('conn-status').innerText = "RECONECTANDO...";
+                        if (app.mediaRecorder && app.mediaRecorder.state === 'recording') app.mediaRecorder.stop();
+                        app.scheduleReconnect(targetId, pin, session, 3000);
+                    };
+                    call.on('close', onCallEnd);
+                    call.on('error', onCallEnd);
                 });
-                app.peer.on('disconnected', () => {
+
+                peer.on('open', () => {
+                    if (session === app.session) app.connect(targetId, pin, session);
+                });
+
+                peer.on('disconnected', () => {
+                    if (session !== app.session || app.role !== 'monitor') return;
                     ui.showReconnect(true);
                     setTimeout(() => {
-                        if (app.peer && !app.peer.destroyed) {
-                            try { app.peer.reconnect(); } catch(e) {}
+                        if (session === app.session && app.peer === peer && !peer.destroyed) {
+                            try { peer.reconnect(); } catch(e) {}
                         }
                     }, 1500);
                 });
 
-                app.peer.on('error', e => {
-                    ui.log("Erro: " + e.type);
-                    clearTimeout(app.reconnectTimer);
-                    app.reconnectTimer = setTimeout(()=>app.startMonitor(targetId, pin), 3000);
+                peer.on('error', e => {
+                    if (session !== app.session || app.role !== 'monitor') return;
+                    ui.showReconnect(true);
+                    document.getElementById('conn-status').innerText = "RECONECTANDO...";
+                    if (e.type === 'peer-unavailable') {
+                        ui.toast("Câmera não encontrada ou offline. Tentando de novo...");
+                        app.scheduleReconnect(targetId, pin, session, 5000);
+                    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+                        app.scheduleReconnect(targetId, pin, session, 5000);
+                    } else {
+                        ui.toast("Erro de conexão: " + e.type);
+                    }
                 });
             },
 
-            connect: (targetId, pin) => {
-                const conn = app.peer.connect(targetId);
-                conn.on('open', () => { ui.showReconnect(false); conn.send({auth: pin}); });
-                conn.on('data', data => {
-                    if (data && typeof data.viewerCount === 'number') {
+            connect: (targetId, pin, session = app.session) => {
+                if (session !== app.session || app.role !== 'monitor' || !app.peer || app.peer.destroyed) return;
+                if (app.dataConn) {
+                    const old = app.dataConn;
+                    app.dataConn = null;
+                    try { old.close(); } catch(e) {}
+                }
+                const conn = app.peer.connect(targetId, { reliable: true });
+                app.dataConn = conn;
+                let answeredChallenge = false;
+
+                const openTimer = setTimeout(() => {
+                    if (app.dataConn === conn && !conn.open) {
+                        try { conn.close(); } catch(e) {}
+                        app.scheduleReconnect(targetId, pin, session, 1000);
+                    }
+                }, 12000);
+
+                conn.on('open', () => {
+                    clearTimeout(openTimer);
+                    document.getElementById('conn-status').innerText = "AUTENTICANDO...";
+                });
+                conn.on('data', async data => {
+                    if (session !== app.session || app.dataConn !== conn || !data) return;
+                    if (data.type === 'auth-challenge' && typeof data.nonce === 'string' && !answeredChallenge) {
+                        answeredChallenge = true;
+                        const proof = await signAuthChallenge(pin, data.nonce);
+                        try { conn.send({ type: 'auth-response', proof }); } catch(e) {}
+                    } else if (data.type === 'auth-ok') {
+                        document.getElementById('conn-status').innerText = "SYS.ONLINE";
+                    } else if (data.type === 'auth-failed') {
+                        ui.toast("Senha incorreta ou câmera temporariamente bloqueada");
+                    }
+                    if (typeof data.viewerCount === 'number') {
                         document.getElementById('viewer-count').innerText = data.viewerCount;
                         document.getElementById('badge-viewers').classList.remove('hidden');
                     }
-                    if (data && data.ping) {
+                    if (data.ping) {
                         try { conn.send({ pong: true }); } catch(e) {}
                     }
                 });
-                conn.on('close', () => {
+                const onConnEnd = () => {
+                    clearTimeout(openTimer);
+                    if (session !== app.session || app.dataConn !== conn) return;
+                    app.dataConn = null;
                     ui.showReconnect(true);
-                    clearTimeout(app.reconnectTimer);
-                    app.reconnectTimer = setTimeout(()=>app.connect(targetId, pin), 3000);
-                });
+                    document.getElementById('conn-status').innerText = "RECONECTANDO...";
+                    app.scheduleReconnect(targetId, pin, session, 3000);
+                };
+                conn.on('close', onConnEnd);
+                conn.on('error', onConnEnd);
             },
 
-            startTalk: async () => {
-                if (!app.activeCall || ui.mode !== 'monitor') return;
+            startTalk: async (event) => {
+                if (event) event.preventDefault();
+                if (!app.activeCall || app.role !== 'monitor' || app.talking) return;
+                app.talking = true;
                 document.getElementById('btn-talk').classList.add('talking');
-                try { app.micStream = await navigator.mediaDevices.getUserMedia({audio:true}); app.peer.call(app.activeCall.peer, app.micStream); } catch(e){ ui.toast("Microfone bloqueado"); }
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    if (!app.talking || !app.activeCall || app.role !== 'monitor') {
+                        stream.getTracks().forEach(t => t.stop());
+                        return;
+                    }
+                    app.micStream = stream;
+                    app.talkCall = app.peer.call(app.activeCall.peer, stream);
+                    const clearTalkCall = () => { if (app.talkCall) app.talkCall = null; };
+                    app.talkCall.on('close', clearTalkCall);
+                    app.talkCall.on('error', clearTalkCall);
+                } catch(e) {
+                    ui.toast("Microfone bloqueado");
+                    app.stopTalk();
+                }
             },
             stopTalk: () => {
+                app.talking = false;
                 document.getElementById('btn-talk').classList.remove('talking');
-                if(app.micStream) { app.micStream.getTracks().forEach(t=>t.stop()); app.micStream=null; }
+                if (app.talkCall) { try { app.talkCall.close(); } catch(e) {} app.talkCall = null; }
+                if (app.micStream) { app.micStream.getTracks().forEach(t => t.stop()); app.micStream = null; }
             },
 
-            // GRAVAÇÃO LOCAL (só no espectador; nada sai do aparelho, sem servidor/banco)
+            // GRAVAÇÃO LOCAL: nada sai do aparelho, sem servidor/banco.
             toggleRecording: () => {
-                if (app.mediaRecorder && app.mediaRecorder.state === 'recording') {
-                    app.mediaRecorder.stop();
-                    return;
-                }
-                const iconId = app.role === 'camera' ? 'icon-record-cam' : 'icon-record';
+                if (app.mediaRecorder && app.mediaRecorder.state === 'recording') app.stopRecording();
+                else app.startRecording(false);
+            },
+            startRecording: (automatic = false) => {
+                if (app.mediaRecorder && app.mediaRecorder.state === 'recording') return false;
                 const stream = app.role === 'camera' ? app.localStream : document.getElementById('vid-main').srcObject;
-                if (!stream) { ui.toast("Sem sinal pra gravar ainda"); return; }
+                if (!stream) { ui.toast("Sem sinal pra gravar ainda"); return false; }
 
-                const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+                const mimeCandidates = [
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm;codecs=vp8,opus',
+                    'video/mp4',
+                    'video/webm'
+                ];
                 const mimeType = mimeCandidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-                if (!mimeType) { ui.toast("Gravação não suportada neste navegador"); return; }
+                if (!mimeType) { ui.toast("Gravação não suportada neste navegador"); return false; }
 
                 app.recordedChunks = [];
+                app.recordedBytes = 0;
+                app.recordingMimeType = mimeType;
+                app.motionAutoRecording = automatic;
                 try {
-                    app.mediaRecorder = new MediaRecorder(stream, { mimeType });
+                    app.mediaRecorder = new MediaRecorder(stream, {
+                        mimeType,
+                        videoBitsPerSecond: 800000,
+                        audioBitsPerSecond: 64000
+                    });
                 } catch(e) {
-                    ui.toast("Não foi possível iniciar a gravação");
-                    return;
+                    try { app.mediaRecorder = new MediaRecorder(stream, { mimeType }); }
+                    catch(err) { ui.toast("Não foi possível iniciar a gravação"); return false; }
                 }
-                app.mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) app.recordedChunks.push(ev.data); };
+
+                app.mediaRecorder.ondataavailable = (event) => {
+                    if (!event.data.size) return;
+                    app.recordedChunks.push(event.data);
+                    app.recordedBytes += event.data.size;
+                    if (app.recordedBytes >= 250 * 1024 * 1024) {
+                        ui.toast("Limite de 250 MB da gravação atingido; salvando o arquivo");
+                        app.stopRecording();
+                    }
+                };
                 app.mediaRecorder.onstop = () => {
-                    const icon = document.getElementById(iconId);
-                    if (icon) icon.classList.remove('text-red-500','animate-pulse');
-                    if (app.recordedChunks.length === 0) return;
-                    const blob = new Blob(app.recordedChunks, { type: 'video/webm' });
+                    clearInterval(app.recordingTimer);
+                    clearTimeout(app.recordingAutoStopTimer);
+                    document.getElementById('badge-recording').classList.add('hidden');
+                    ['icon-record', 'icon-record-cam'].forEach(id => {
+                        const icon = document.getElementById(id);
+                        if (icon) icon.classList.remove('text-red-500', 'animate-pulse');
+                    });
+                    app.motionAutoRecording = false;
+                    if (!app.recordedChunks.length) return;
+                    const baseType = app.recordingMimeType.split(';')[0] || 'video/webm';
+                    const extension = baseType.includes('mp4') ? 'mp4' : 'webm';
+                    const blob = new Blob(app.recordedChunks, { type: baseType });
                     const url = URL.createObjectURL(blob);
                     const ts = new Date().toISOString().replace(/[:.]/g, '-');
                     const a = document.createElement('a');
-                    a.href = url; a.download = `securitycam_${ts}.webm`;
-                    document.body.appendChild(a); a.click(); a.remove();
+                    a.href = url;
+                    a.download = `securitycam_${ts}.${extension}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
                     setTimeout(() => URL.revokeObjectURL(url), 10000);
                     ui.toast("Gravação salva no dispositivo");
                     app.recordedChunks = [];
+                    app.recordedBytes = 0;
                 };
-                app.mediaRecorder.start(1000); // chunks a cada 1s: evita perder tudo se travar no meio
+
+                app.mediaRecorder.start(1000);
+                app.recordingStartedAt = Date.now();
+                document.getElementById('badge-recording').classList.remove('hidden');
+                const updateTimer = () => {
+                    const seconds = Math.floor((Date.now() - app.recordingStartedAt) / 1000);
+                    const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+                    const ss = String(seconds % 60).padStart(2, '0');
+                    document.getElementById('recording-time').innerText = `${mm}:${ss}`;
+                };
+                updateTimer();
+                clearInterval(app.recordingTimer);
+                app.recordingTimer = setInterval(updateTimer, 1000);
+                clearTimeout(app.recordingAutoStopTimer);
+                app.recordingAutoStopTimer = setTimeout(() => {
+                    ui.toast("Gravação de 30 minutos concluída; salvando o arquivo");
+                    app.stopRecording();
+                }, 30 * 60 * 1000);
+
+                const iconId = app.role === 'camera' ? 'icon-record-cam' : 'icon-record';
                 const icon = document.getElementById(iconId);
-                if (icon) icon.classList.add('text-red-500','animate-pulse');
-                ui.toast("Gravando localmente...");
+                if (icon) icon.classList.add('text-red-500', 'animate-pulse');
+                ui.toast(automatic ? "Movimento detectado: gravando por 20 segundos" : "Gravando localmente...");
+                return true;
+            },
+            stopRecording: () => {
+                if (app.mediaRecorder && app.mediaRecorder.state === 'recording') app.mediaRecorder.stop();
+            },
+
+            takeSnapshot: () => {
+                const video = document.getElementById('vid-main');
+                if (!video.srcObject || video.readyState < 2 || !video.videoWidth) {
+                    ui.toast("Sem imagem pra fotografar ainda");
+                    return;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(blob => {
+                    if (!blob) { ui.toast("Não foi possível salvar a foto"); return; }
+                    const url = URL.createObjectURL(blob);
+                    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `securitycam_${ts}.jpg`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                    ui.toast("Foto salva no dispositivo");
+                }, 'image/jpeg', 0.92);
+            },
+
+            // DETECÇÃO DE MOVIMENTO no espectador: compara quadros reduzidos,
+            // avisa e grava um clipe curto. Tudo local, sem enviar imagens.
+            toggleMotion: () => {
+                if (app.motionEnabled) app.stopMotion(true);
+                else app.startMotion();
+            },
+            startMotion: () => {
+                if (app.role !== 'monitor') return;
+                const video = document.getElementById('vid-main');
+                if (!video.srcObject) { ui.toast("Conecte à câmera antes de ativar o movimento"); return; }
+                app.motionEnabled = true;
+                app.motionPrevFrame = null;
+                app.motionLastAlertAt = 0;
+                if (!app.motionCanvas) {
+                    app.motionCanvas = document.createElement('canvas');
+                    app.motionCanvas.width = 96;
+                    app.motionCanvas.height = 54;
+                }
+                const button = document.getElementById('btn-motion');
+                button.setAttribute('aria-pressed', 'true');
+                button.setAttribute('aria-label', 'Desativar detecção de movimento');
+                document.getElementById('icon-motion').classList.add('text-red-500');
+                clearInterval(app.motionTimer);
+                app.motionTimer = setInterval(app.sampleMotion, 700);
+                ui.toast("Detecção de movimento ativada");
+            },
+            stopMotion: (notify = false) => {
+                clearInterval(app.motionTimer);
+                clearTimeout(app.motionRecordTimer);
+                app.motionTimer = null;
+                app.motionEnabled = false;
+                app.motionPrevFrame = null;
+                const button = document.getElementById('btn-motion');
+                if (button) {
+                    button.setAttribute('aria-pressed', 'false');
+                    button.setAttribute('aria-label', 'Ativar detecção de movimento');
+                }
+                const icon = document.getElementById('icon-motion');
+                if (icon) icon.classList.remove('text-red-500');
+                if (app.motionAutoRecording) app.stopRecording();
+                if (notify) ui.toast("Detecção de movimento desativada");
+            },
+            sampleMotion: () => {
+                if (!app.motionEnabled || app.role !== 'monitor') return;
+                const video = document.getElementById('vid-main');
+                if (!video.srcObject || video.readyState < 2 || video.paused) return;
+                const canvas = app.motionCanvas;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                const current = new Uint8ClampedArray(canvas.width * canvas.height);
+                for (let i = 0, j = 0; i < pixels.length; i += 4, j++) {
+                    current[j] = (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114) | 0;
+                }
+                const previous = app.motionPrevFrame;
+                app.motionPrevFrame = current;
+                if (!previous || previous.length !== current.length) return;
+
+                let changed = 0;
+                for (let i = 0; i < current.length; i++) {
+                    if (Math.abs(current[i] - previous[i]) > 28) changed++;
+                }
+                const ratio = changed / current.length;
+                const now = Date.now();
+                if (ratio < 0.04 || now - app.motionLastAlertAt < 20000) return;
+
+                app.motionLastAlertAt = now;
+                if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+                const status = document.getElementById('conn-status');
+                status.innerText = "MOVIMENTO DETECTADO";
+                setTimeout(() => {
+                    if (app.role === 'monitor' && app.activeCall) status.innerText = "SYS.ONLINE";
+                }, 5000);
+
+                if (!app.mediaRecorder || app.mediaRecorder.state !== 'recording') {
+                    if (app.startRecording(true)) {
+                        clearTimeout(app.motionRecordTimer);
+                        app.motionRecordTimer = setTimeout(() => {
+                            if (app.motionAutoRecording) app.stopRecording();
+                        }, 20000);
+                    }
+                } else {
+                    ui.toast("Movimento detectado");
+                }
             },
 
             swapCam: async () => {
-                if(!app.localStream) return;
+                if (!app.localStream || app.role !== 'camera' || app.swappingCamera) return;
+                app.swappingCamera = true;
+                const previousFacing = app.currentFacing;
+                const nextFacing = previousFacing === 'environment' ? 'user' : 'environment';
                 if (app.mediaRecorder && app.mediaRecorder.state === 'recording') {
-                    app.mediaRecorder.stop();
-                    ui.toast("Gravação salva — troca de câmera reinicia a gravação");
+                    app.stopRecording();
+                    ui.toast("Gravação salva antes da troca de câmera");
                 }
-                app.currentFacing = (app.currentFacing === 'environment') ? 'user' : 'environment';
-                app.localStream.getTracks().forEach(t => t.stop());
+                const oldStream = app.localStream;
+                const constraints = {
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 },
+                    video: { facingMode: nextFacing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }
+                };
                 try {
-                    app.localStream = await navigator.mediaDevices.getUserMedia({
-                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 },
-                        video: { facingMode: app.currentFacing, width: 640, height: 480, frameRate: 15 }
+                    let newStream;
+                    try {
+                        newStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    } catch(e) {
+                        newStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                    }
+                    if (app.role !== 'camera') {
+                        newStream.getTracks().forEach(t => t.stop());
+                        return;
+                    }
+                    app.currentFacing = nextFacing;
+                    app.mediaConstraints = constraints;
+                    app.localStream = newStream;
+                    document.getElementById('vid-main').srcObject = newStream;
+                    newStream.getTracks().forEach(track => {
+                        track._securityCamBound = true;
+                        track.onended = () => app.healLocalTrack(track.kind);
                     });
+                    const newVideoTrack = newStream.getVideoTracks()[0];
+                    const newAudioTrack = newStream.getAudioTracks()[0];
+                    if (app.peer) {
+                        Object.values(app.peer.connections).forEach(conns => conns.forEach(conn => {
+                            if (!conn.peerConnection) return;
+                            conn.peerConnection.getSenders().forEach(sender => {
+                                if (!sender.track) return;
+                                if (sender.track.kind === 'video' && newVideoTrack) sender.replaceTrack(newVideoTrack).catch(() => {});
+                                else if (sender.track.kind === 'audio' && newAudioTrack) sender.replaceTrack(newAudioTrack).catch(() => {});
+                            });
+                        }));
+                    }
+                    oldStream.getTracks().forEach(t => t.stop());
                 } catch(e) {
-                    app.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                    app.currentFacing = previousFacing;
+                    ui.toast("Não foi possível trocar de câmera; mantive a atual");
+                } finally {
+                    app.swappingCamera = false;
                 }
-                document.getElementById('vid-main').srcObject = app.localStream;
-                const newVideoTrack = app.localStream.getVideoTracks()[0];
-                const newAudioTrack = app.localStream.getAudioTracks()[0];
-                Object.values(app.peer.connections).forEach(conns => conns.forEach(c => {
-                    if (!c.peerConnection) return;
-                    c.peerConnection.getSenders().forEach(s => {
-                        if (!s.track) return;
-                        if (s.track.kind === 'video' && newVideoTrack) s.replaceTrack(newVideoTrack);
-                        else if (s.track.kind === 'audio' && newAudioTrack) s.replaceTrack(newAudioTrack);
-                    });
-                }));
             }
         };
 
-        // Se aberto via link/QR compartilhado (?id=...&pin=...), pré-preenche o modo espectador
+        // Link/QR compartilhado: o formato novo usa o fragmento (#), que não vai
+        // para o servidor. Links antigos com ?id=...&pin=... continuam aceitos.
+        // Depois de preencher, limpamos a barra de endereço para a senha não ficar
+        // visível nem salva no histórico da página aberta.
         (() => {
-            const params = new URLSearchParams(location.search);
-            const sharedId = params.get('id'), sharedPin = params.get('pin');
+            const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+            const queryParams = new URLSearchParams(location.search);
+            const sharedId = hashParams.get('id') || queryParams.get('id');
+            const sharedPin = hashParams.get('pin') || queryParams.get('pin');
             if (sharedId) {
                 ui.setMode('monitor');
                 document.getElementById('inp-id').value = sharedId;
                 if (sharedPin) document.getElementById('inp-pin').value = sharedPin;
+                history.replaceState(null, '', location.pathname);
             }
         })();
+
+        window.addEventListener('offline', () => {
+            if (app.role) ui.toast("Sem internet: tentando manter/recuperar a conexão");
+        });
+        window.addEventListener('online', () => {
+            if (!app.role || !app.lastCreds) return;
+            ui.toast("Internet voltou");
+            if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
+                try { app.peer.reconnect(); } catch(e) {}
+            }
+        });
     </script>
 </body>
 </html>
