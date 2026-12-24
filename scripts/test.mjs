@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(root, rel), 'utf8');
@@ -40,6 +41,40 @@ assert.ok(!html.includes('qrcodejs/1.0.0/qrcode.min.js'), 'QRCode não deve vir 
 for (const marker of ['crypto.subtle', 'getUserMedia', 'MediaRecorder', 'navigator.vibrate']) {
   assert.ok(html.includes(marker), `index.html deve manter ${marker}`);
 }
+
+// O script principal precisa ao menos compilar e todas as referências de DOM
+// usadas por ele devem apontar para IDs existentes e únicos.
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+assert.equal(inlineScripts.length, 1, 'index.html deve ter um script principal inline');
+new vm.Script(inlineScripts[0], { filename: 'index-inline.js' });
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+assert.equal(new Set(ids).size, ids.length, 'index.html não deve ter IDs duplicados');
+const idSet = new Set(ids);
+for (const match of inlineScripts[0].matchAll(/getElementById\('([^']+)'\)/g)) {
+  assert.ok(idSet.has(match[1]), `getElementById('${match[1]}') deve existir no HTML`);
+}
+for (const marker of [
+  'auth-challenge',
+  'auth-response',
+  'monitorAuthenticated',
+  'pendingCall',
+  'authFailed',
+  'startQualityMonitor',
+  'sc_events_v1',
+  'sc_motion_sensitivity',
+  'COPIAR ID E SENHA',
+  'Permissão de câmera/microfone negada',
+]) {
+  assert.ok(html.includes(marker), `index.html deve manter ${marker}`);
+}
+assert.ok(!html.includes("conn.send({ type: 'auth-response', pin"), 'a senha não deve trafegar na autenticação');
+
+const electron = read('electron/main.cjs');
+for (const marker of ['requestSingleInstanceLock', "app.getPath('downloads')", 'contextIsolation: true', 'nodeIntegration: false']) {
+  assert.ok(electron.includes(marker), `electron/main.cjs deve manter ${marker}`);
+}
+assert.ok(!electron.includes("'mediaKeySystem'"), 'Electron não deve pedir permissão DRM desnecessária');
+assert.ok(!electron.includes("'notifications'"), 'Electron não deve pedir permissão de notificação desnecessária');
 
 const workflow = read('.github/workflows/build-apps.yml');
 for (const marker of ['assembleDebug', 'windows-latest', 'upload-artifact', 'softprops/action-gh-release']) {

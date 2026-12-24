@@ -7,7 +7,7 @@ Aplicativo web de câmera de segurança ponto a ponto, feito para rodar em um ú
 1. Abra a página em um endereço HTTPS (ou `localhost`) no aparelho que será a câmera. Câmera e microfone só funcionam em contexto seguro.
 2. Em **TRANSMITIR**, escolha um ID e uma senha com pelo menos 6 caracteres. Prefira uma senha longa e única. Toque em **TRANSMITIR** e permita câmera e microfone.
 3. No outro aparelho, abra a mesma página, escolha **ASSISTIR** e informe o ID completo mostrado/compartilhado pela câmera e a mesma senha.
-4. Para convidar alguém, use o botão de compartilhar na tela da câmera. O QR code é gerado no próprio navegador.
+4. Para convidar alguém, use o botão de compartilhar na tela da câmera. O QR code é gerado no próprio navegador. Na versão web ele abre o app preenchido; no APK/EXE, como o endereço interno é local, o QR/cópia mostram o ID completo e a senha para preencher manualmente no outro aparelho.
 
 > Quem tiver o link ou QR de compartilhamento terá acesso à câmera. Compartilhe somente com pessoas de confiança e troque a senha se o link vazar.
 
@@ -18,9 +18,12 @@ Aplicativo web de câmera de segurança ponto a ponto, feito para rodar em um ú
 - Modo furtivo na câmera, com tela preta; toque duplo para sair.
 - Foto do quadro atual salva no aparelho.
 - Gravação local no espectador ou na câmera, com cronômetro, limite de 30 minutos/250 MB e download ao terminar. Nada é enviado para um servidor de gravação.
-- Detecção de movimento no espectador: compara quadros reduzidos, vibra/avisa e grava automaticamente um clipe de 20 segundos.
+- Detecção de movimento no espectador: compara quadros reduzidos, vibra/avisa e grava automaticamente um clipe de 20 segundos. A sensibilidade (baixa/média/alta) fica salva no aparelho.
 - Reconexão automática, heartbeat para detectar conexões travadas e recuperação de trilhas de câmera/microfone quando o navegador as encerra.
 - Terminais salvos no espectador. A senha só é salva se a opção **Salvar a senha neste aparelho** for marcada.
+- Indicador de qualidade da conexão (boa/instável/fraca, com latência/perda quando o WebRTC informa).
+- Histórico local de eventos recentes (conexão, movimento, gravação e tentativas com senha errada), sem salvar imagens; pode ser limpo no painel do relógio.
+- Mensagens específicas quando câmera/microfone são negados, não existem ou já estão em uso.
 
 ## Segurança
 
@@ -36,7 +39,8 @@ Aplicativo web de câmera de segurança ponto a ponto, feito para rodar em um ú
 - A configuração atual inclui um TURN público de demonstração (`openrelay`). Ele ajuda a conectar, mas não oferece garantia de disponibilidade, desempenho ou privacidade para uso sério. Para uso contínuo, configure um TURN próprio ou contratado e troque as credenciais em `ICE_SERVERS` no `index.html`.
 - Se o navegador fechar a página, bloquear a câmera em segundo plano ou o sistema economizar bateria agressivamente, a transmissão pode cair. O Wake Lock ajuda a manter a tela ligada quando o navegador suporta.
 - A detecção de movimento é simples e pode reagir a mudanças bruscas de luz, sombras ou câmera tremendo.
-- Gravações ficam na memória até o download terminar; por isso há limites de tempo e tamanho.
+- Gravações ficam na memória até o download/compartilhamento terminar; por isso há limites de tempo e tamanho. No APK, o salvamento usa a folha de compartilhamento do Android quando disponível; confirme no aparelho onde o arquivo ficou.
+- O modo furtivo apenas apaga a tela do app: ele não transforma o aparelho em câmera oculta em segundo plano. Se o Android/Windows suspender o app, a transmissão pode cair.
 
 ## Desenvolvimento
 

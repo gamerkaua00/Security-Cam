@@ -61,5 +61,5 @@
     "test": "node scripts/test.mjs",
     "windows:exe": "npm run prepare:icon && electron-builder --win portable --x64 --publish never"
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }
