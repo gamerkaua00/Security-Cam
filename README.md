@@ -53,3 +53,46 @@ Depois abra `http://localhost:8000`. Para testar em outro aparelho na rede local
 ## Créditos
 
 Kauã Mazur dos Reis — suporte: `kmzsuportt1@gmail.com`.
+
+## Aplicativos Android e Windows
+
+Além da versão web, o mesmo `index.html` é empacotado como:
+
+- **Android (APK)** com Capacitor — o celular pode ser câmera ou espectador.
+- **Windows (EXE portable x64)** com Electron — o PC pode ser câmera ou espectador.
+
+A fonte continua única: alterar `index.html`/`assets/` e gerar uma nova versão atualiza web, APK e EXE com o mesmo sistema (autenticação por desafio, QR local, intercomunicador, detecção de movimento e gravação local).
+
+### Baixar
+
+- **Releases:** quando uma tag `v*` é publicada, o GitHub Actions anexa `SecurityCam-android-debug.apk` e `SecurityCam-<versão>-windows-x64.exe` à release dessa tag.
+- **Artefatos do Actions:** em cada push na `main`, os arquivos ficam em **Actions → Build APK e EXE → execução → Artifacts** por 30 dias.
+
+### Instalar
+
+- **Android:** baixe o APK, permita instalar de fontes desconhecidas para o app que abrir o arquivo e confirme a instalação. Na primeira transmissão/conversa, permita **câmera** e **microfone**. É um APK **debug**, assinado com a chave de depuração: serve para uso pessoal/teste, não é build de loja. Atualizações futuras precisam manter a mesma assinatura para instalar por cima; se trocar para uma chave de release, pode ser necessário desinstalar antes.
+- **Windows:** baixe e execute o EXE portable; não precisa instalar. Como ele **não tem assinatura digital paga**, o SmartScreen pode avisar na primeira abertura — use **Mais informações → Executar assim mesmo** somente se o arquivo veio deste repositório. Permita câmera/microfone quando o Windows/Electron pedir.
+
+### Atualizar futuramente
+
+1. Altere `index.html` (e `assets/`, se preciso). Se mudar classes do Tailwind, rode `npm run build:css` e versione `assets/tailwind.css`.
+2. Suba o número em `package.json` (`version`).
+3. Faça push na `main` para gerar artefatos de teste, ou crie uma tag `vX.Y.Z` para publicar uma release com APK + EXE.
+4. Atualize câmera e espectador juntos quando houver mudança de protocolo/autenticação.
+
+### Build local (opcional)
+
+Requer Node 22+. Android também requer JDK 21 e Android SDK API 36.
+
+```bash
+npm ci
+npm test
+npm run android:apk   # gera android/app/build/outputs/apk/debug/app-debug.apk
+npm run windows:exe   # em Windows; gera dist/SecurityCam-<versão>-windows-x64.exe
+```
+
+O projeto `android/` é gerado pelo Capacitor no build e não é versionado; permissões e ícones são aplicados por `scripts/prepare-android.mjs`.
+
+### Dependências locais e CDN restante
+
+PeerJS e QRCode.js estão vendorizados em `assets/vendor/` e o CSS do Tailwind é compilado para `assets/tailwind.css`, então sinalização/QR/layout não dependem dessas CDNs. O Font Awesome ainda vem de CDN apenas para os ícones; sem internet os ícones podem não aparecer, mas a transmissão já exige internet para sinalização PeerJS/TURN de qualquer forma.

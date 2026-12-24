@@ -7,12 +7,12 @@
     <meta name="theme-color" content="#000000">
     <title>SecurityCam</title>
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <link rel="stylesheet" href="assets/tailwind.css">
+    <script src="assets/vendor/peerjs.min.js" defer></script>
+    <script src="assets/vendor/qrcode.min.js" defer></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link id="manifest-placeholder" rel="manifest">
-    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3682/3682323.png">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 
     <style>
         /* Base */
@@ -263,7 +263,7 @@
             return salt;
         };
 
-        const m = { "name": "SecurityCam", "display": "standalone", "background_color": "#000000", "theme_color": "#000000", "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/3682/3682323.png", "sizes": "512x512", "type": "image/png" }] };
+        const m = { "name": "SecurityCam", "display": "standalone", "background_color": "#000000", "theme_color": "#000000", "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }] };
         document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(m)], {type: 'application/json'})));
 
         const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);

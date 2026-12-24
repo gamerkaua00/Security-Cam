@@ -1,0 +1,65 @@
+{
+  "author": "Kauã Mazur dos Reis",
+  "build": {
+    "appId": "br.com.kmz.securitycam",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "assets/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "portable": {
+      "artifactName": "SecurityCam-${version}-windows-x64.exe"
+    },
+    "productName": "SecurityCam",
+    "win": {
+      "artifactName": "SecurityCam-${version}-windows-x64.exe",
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2",
+    "peerjs": "1.5.5",
+    "qrcodejs": "1.0.0"
+  },
+  "description": "Câmera de segurança ponto a ponto via WebRTC — web, Android e Windows",
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "sharp": "0.35.6",
+    "tailwindcss": "3.4.19"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED",
+  "main": "electron/main.cjs",
+  "name": "securitycam",
+  "private": true,
+  "scripts": {
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:prepare": "npm run prepare:web && node scripts/prepare-android.mjs",
+    "android:sync": "npm run android:prepare && cap sync android",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i src/tailwind.css -o assets/tailwind.css --minify",
+    "electron:start": "electron .",
+    "prepare:icon": "node scripts/generate-icon.mjs",
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "test": "node scripts/test.mjs",
+    "windows:exe": "npm run prepare:icon && electron-builder --win portable --x64 --publish never"
+  },
+  "version": "1.1.0"
+}
