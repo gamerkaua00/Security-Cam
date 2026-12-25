@@ -38,6 +38,16 @@
         .float-btn[aria-pressed="true"] { background: rgba(16, 185, 129, 0.28); border-color: rgba(52, 211, 153, 0.85); color: #a7f3d0; }
         button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
         button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .hidden { display: none !important; }
+        .float-btn { position: relative; flex: 0 0 auto; pointer-events: auto; touch-action: manipulation; }
+        .float-btn i { pointer-events: none; }
+        .float-btn .btn-label { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%) translateX(4px); white-space: nowrap; background: rgba(0,0,0,.88); border: 1px solid rgba(52,211,153,.45); color: #d1fae5; border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+        .float-btn:hover .btn-label, .float-btn:focus-visible .btn-label { opacity: 1; transform: translateY(-50%) translateX(0); }
+        #camera-actions { position: absolute; z-index: 70; right: max(14px, env(safe-area-inset-right)); top: calc(max(20px, env(safe-area-inset-top)) + 52px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+        #camera-actions .float-btn { width: 48px; height: 48px; }
+        #btn-share { width: auto !important; min-width: 132px; border-radius: 999px; padding: 0 14px; gap: 8px; font-size: 12px; font-weight: 800; color: #022c22; background: #34d399; border-color: #6ee7b7; }
+        #btn-share .btn-label { display: none; }
+        @media (max-width: 430px) { #camera-actions { top: calc(max(14px, env(safe-area-inset-top)) + 46px); gap: 8px; } #camera-actions .float-btn { width: 44px; height: 44px; } #btn-share { min-width: 118px; } }
         #ui-setup { padding-top: max(1.5rem, env(safe-area-inset-top)); padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
         .top-left { top: max(20px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); }
         .top-right { top: max(20px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); }
@@ -122,7 +132,7 @@
                         </div>
                     </div>
                 </div>
-                <p id="id-help" class="text-[11px] leading-relaxed text-emerald-700">Use o ID completo mostrado ao compartilhar. A senha precisa ter pelo menos 6 caracteres; prefira uma longa e única.</p>
+                <p id="id-help" class="text-[11px] leading-relaxed text-emerald-700">Transmitir: crie um ID base curto. Depois use Compartilhar para ver o ID completo que o espectador deve digitar.</p>
                 <label id="save-pin-row" class="hidden items-center gap-2 text-xs text-emerald-600 select-none cursor-pointer">
                     <input type="checkbox" id="chk-save-pin" class="accent-emerald-500 w-4 h-4">
                     Salvar a senha neste aparelho
@@ -165,39 +175,47 @@
                 <i class="fa-solid fa-signal text-emerald-400"></i> <span id="quality-status" class="text-emerald-100">MEDINDO…</span>
             </div>
 
-            <button id="btn-stealth" onclick="ui.toggleStealth()" class="float-btn w-12 h-12 absolute top-20 right-5 z-50 hidden bg-black/80 border-zinc-800 text-zinc-500" aria-label="Ativar modo furtivo" aria-pressed="false" title="Modo furtivo">
-                <i class="fa-solid fa-user-ninja"></i>
+            <div id="camera-actions" aria-label="Ações da câmera">
+            <button id="btn-stealth" onclick="ui.toggleStealth()" class="float-btn hidden bg-black/80 border-zinc-800 text-zinc-500" aria-label="Ativar modo furtivo" aria-pressed="false" title="Modo furtivo">
+                <i class="fa-solid fa-user-ninja"></i><span class="btn-label">Modo furtivo</span>
             </button>
 
-            <button id="btn-fit" onclick="ui.toggleFit()" class="float-btn w-10 h-10 absolute top-20 right-20 z-50 hidden" aria-label="Preencher tela com o vídeo" aria-pressed="false" title="Preencher tela (duplo clique no vídeo: tela cheia)">
-                <i class="fa-solid fa-expand" id="icon-fit"></i>
+            <button id="btn-fit" onclick="ui.toggleFit()" class="float-btn hidden" aria-label="Preencher tela com o vídeo" aria-pressed="false" title="Preencher tela (duplo clique no vídeo: tela cheia)">
+                <i class="fa-solid fa-expand" id="icon-fit"></i><span class="btn-label">Preencher tela</span>
             </button>
 
-            <button id="btn-share" onclick="ui.toggleShare(true)" class="float-btn w-10 h-10 absolute top-36 right-5 z-50 hidden" aria-label="Compartilhar acesso à câmera">
-                <i class="fa-solid fa-share-nodes"></i>
+            <button id="btn-share" onclick="ui.toggleShare(true)" class="float-btn hidden" aria-label="Compartilhar acesso à câmera" title="Compartilhar ID completo">
+                <i class="fa-solid fa-share-nodes"></i><span>Compartilhar</span><span class="btn-label">Compartilhar ID completo</span>
             </button>
 
-            <button id="btn-record-cam" onclick="app.toggleRecording()" class="float-btn w-10 h-10 absolute top-36 right-20 z-50 hidden" aria-label="Gravar localmente nesta câmera">
+            <button id="btn-record-cam" onclick="app.toggleRecording()" class="float-btn hidden" aria-label="Gravar localmente nesta câmera" title="Gravar nesta câmera">
                 <i class="fa-solid fa-circle-dot" id="icon-record-cam"></i>
+            <span class="btn-label">Gravar nesta câmera</span>
             </button>
 
-            <button id="btn-record" onclick="app.toggleRecording()" class="float-btn w-10 h-10 absolute top-36 right-5 z-50 hidden" aria-label="Gravar localmente">
+            <button id="btn-record" onclick="app.toggleRecording()" class="float-btn hidden" aria-label="Gravar localmente" title="Gravar vídeo">
                 <i class="fa-solid fa-circle-dot" id="icon-record"></i>
+            <span class="btn-label">Gravar vídeo</span>
             </button>
 
-            <button id="btn-snapshot" onclick="app.takeSnapshot()" class="float-btn w-10 h-10 absolute top-52 right-5 z-50 hidden" aria-label="Salvar foto do vídeo">
+            <button id="btn-snapshot" onclick="app.takeSnapshot()" class="float-btn hidden" aria-label="Salvar foto do vídeo" title="Salvar foto">
                 <i class="fa-solid fa-camera"></i>
+            <span class="btn-label">Salvar foto</span>
             </button>
 
-            <button id="btn-motion" onclick="app.toggleMotion()" class="float-btn w-10 h-10 absolute top-52 right-20 z-50 hidden" aria-label="Ativar detecção de movimento" aria-pressed="false">
+            <button id="btn-motion" onclick="app.toggleMotion()" class="float-btn hidden" aria-label="Ativar detecção de movimento" title="Detecção de movimento" aria-pressed="false">
                 <i class="fa-solid fa-person-running" id="icon-motion"></i>
+            <span class="btn-label">Detecção de movimento</span>
             </button>
 
-            <button id="btn-events" onclick="ui.toggleEvents(true)" class="float-btn w-10 h-10 absolute top-72 right-5 z-50 hidden" aria-label="Abrir histórico e ajustes">
+            <button id="btn-events" onclick="ui.toggleEvents(true)" class="float-btn hidden" aria-label="Abrir histórico e ajustes" title="Histórico e ajustes">
                 <i class="fa-solid fa-clock-rotate-left"></i>
+            <span class="btn-label">Histórico e ajustes</span>
             </button>
 
-            <button id="btn-talk" class="talk-btn hidden" onpointerdown="app.startTalk(event)" onpointerup="app.stopTalk()" onpointercancel="app.stopTalk()" onpointerleave="app.stopTalk()" oncontextmenu="return false" aria-label="Segurar para falar">
+            </div>
+
+            <button id="btn-talk" class="talk-btn hidden" onpointerdown="app.startTalk(event)" onpointerup="app.stopTalk()" onpointercancel="app.stopTalk()" onpointerleave="app.stopTalk()" oncontextmenu="return false" aria-label="Segurar para falar" title="Segurar para falar">
                 <i class="fa-solid fa-microphone"></i>
             </button>
 
@@ -206,13 +224,13 @@
             </button>
 
             <div class="absolute bottom-8 left-8 z-50">
-                <button onclick="app.stop()" class="w-14 h-14 rounded-full bg-black/60 text-red-500 border border-red-500/50 flex items-center justify-center float-btn shadow-[0_0_10px_rgba(239,68,68,0.2)]" aria-label="Desligar">
+                <button onclick="app.stop()" class="w-14 h-14 rounded-full bg-black/60 text-red-500 border border-red-500/50 flex items-center justify-center float-btn shadow-[0_0_10px_rgba(239,68,68,0.2)]" aria-label="Desligar" title="Desligar">
                     <i class="fa-solid fa-power-off text-xl"></i>
                 </button>
             </div>
             
             <div class="absolute bottom-8 left-24 z-50">
-                 <button id="btn-swap" onclick="app.swapCam()" class="hidden w-14 h-14 rounded-full bg-black/60 text-emerald-400 border border-emerald-500/50 flex items-center justify-center float-btn" aria-label="Trocar câmera">
+                 <button id="btn-swap" onclick="app.swapCam()" class="hidden w-14 h-14 rounded-full bg-black/60 text-emerald-400 border border-emerald-500/50 flex items-center justify-center float-btn" aria-label="Trocar câmera" title="Trocar câmera">
                     <i class="fa-solid fa-camera-rotate text-xl"></i>
                 </button>
             </div>
@@ -238,7 +256,10 @@
             </div>
             <p id="share-help" class="text-[10px] text-emerald-600 mt-3 mb-1">Escanear abre o app já preenchido. Quem tiver o link terá acesso à câmera: compartilhe só com quem você confia.</p>
             <div id="share-details" class="hidden mt-3 rounded-xl border border-emerald-900/50 bg-black/60 p-3 text-left text-xs text-emerald-100 break-all"></div>
-            <button onclick="ui.copyShareLink()" id="btn-copy-share" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-black font-bold py-3 rounded-xl transition-all">
+            <button onclick="ui.copyFullId()" id="btn-copy-id" class="mt-4 w-full border border-emerald-500 text-emerald-300 font-bold py-3 rounded-xl transition-all">
+                <i class="fa-solid fa-fingerprint mr-1"></i> <span id="copy-id-label">COPIAR ID COMPLETO</span>
+            </button>
+            <button onclick="ui.copyShareLink()" id="btn-copy-share" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-black font-bold py-3 rounded-xl transition-all">
                 <i class="fa-solid fa-copy mr-1"></i> <span id="copy-share-label">COPIAR LINK</span>
             </button>
             <button onclick="ui.toggleShare(false)" class="mt-2 w-full text-emerald-600 text-xs font-bold py-2">FECHAR</button>
@@ -320,6 +341,43 @@
                 localStorage.setItem(key, salt);
             }
             return salt;
+        };
+
+        const normalizeCameraId = (raw) => {
+            let value = String(raw || '').trim();
+            const hash = value.match(/#id=([^&\s]+)/i);
+            if (hash) value = decodeURIComponent(hash[1]);
+            const labelled = value.match(/\bID\s*:\s*([a-z0-9][a-z0-9_-]*)/i);
+            if (labelled) value = labelled[1];
+            return value.replace(/\s/g, '').toLowerCase();
+        };
+        const isFullCameraId = (id) => /^[a-z0-9][a-z0-9_-]*-[a-z0-9]{8}$/.test(id);
+        const resolveCameraFullId = (id) => {
+            if (isFullCameraId(id)) {
+                const base = id.slice(0, -9);
+                // Se colou o ID completo da própria câmera, não acrescenta outro salt.
+                try { if (localStorage.getItem('sc_salt_' + base) === id.slice(-8)) return id; } catch(e) {}
+            }
+            return id + '-' + getOrCreateSalt(id);
+        };
+        const acquireCameraStream = async (constraints) => {
+            const attempts = [
+                { label: 'vídeo e áudio', constraints },
+                { label: 'vídeo e áudio', constraints: { audio: true, video: true } },
+                { label: 'somente vídeo', constraints: { video: constraints.video || true } },
+                { label: 'somente áudio', constraints: { audio: constraints.audio || true } },
+            ];
+            let lastError = null;
+            for (const attempt of attempts) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia(attempt.constraints);
+                    return { stream, mode: attempt.label };
+                } catch (error) {
+                    lastError = error;
+                    if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) throw error;
+                }
+            }
+            throw lastError || new Error('media-unavailable');
         };
 
         const m = { "name": "SecurityCam", "display": "standalone", "background_color": "#000000", "theme_color": "#000000", "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }] };
@@ -418,18 +476,18 @@
             setMode: (m) => {
                 ui.mode = m;
                 const bC=document.getElementById('tab-cam'), bM=document.getElementById('tab-mon'), bS=document.getElementById('btn-start');
-                const list=document.getElementById('saved-list-container'), inp=document.getElementById('name-field'), savePin=document.getElementById('save-pin-row');
+                const list=document.getElementById('saved-list-container'), inp=document.getElementById('name-field'), savePin=document.getElementById('save-pin-row'), idHelp=document.getElementById('id-help'), idInput=document.getElementById('inp-id');
                 bC.setAttribute('aria-pressed', String(m === 'camera')); bM.setAttribute('aria-pressed', String(m === 'monitor'));
                 if (m === 'camera') {
                     bC.className="flex-1 py-3 text-xs font-bold rounded-lg bg-emerald-600 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all";
                     bM.className="flex-1 py-3 text-xs font-bold rounded-lg text-emerald-600 hover:text-emerald-400 transition-all bg-transparent shadow-none";
                     bS.innerHTML=`<i class="fa-solid fa-video mr-2"></i> TRANSMITIR`;
-                    list.classList.add('hidden'); inp.classList.add('hidden'); savePin.classList.add('hidden'); savePin.classList.remove('flex');
+                    list.classList.add('hidden'); inp.classList.add('hidden'); savePin.classList.add('hidden'); savePin.classList.remove('flex'); idInput.placeholder='ID base (ex: casa)'; idHelp.textContent='Transmitir: crie um ID base curto. Depois use Compartilhar para ver o ID completo que o espectador deve digitar.';
                 } else {
                     bM.className="flex-1 py-3 text-xs font-bold rounded-lg bg-emerald-600 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all";
                     bC.className="flex-1 py-3 text-xs font-bold rounded-lg text-emerald-600 hover:text-emerald-400 transition-all bg-transparent shadow-none";
                     bS.innerHTML=`<i class="fa-solid fa-eye mr-2"></i> ASSISTIR`;
-                    list.classList.remove('hidden'); inp.classList.remove('hidden'); savePin.classList.remove('hidden'); savePin.classList.add('flex');
+                    list.classList.remove('hidden'); inp.classList.remove('hidden'); savePin.classList.remove('hidden'); savePin.classList.add('flex'); idInput.placeholder='ID completo'; idHelp.textContent='Assistir: cole o ID completo de Compartilhar, o link ou o texto ID/senha. Só o ID base não conecta.';
                     storage.renderList();
                 }
             },
@@ -522,8 +580,8 @@
                         ? 'No app instalado, o QR mostra o ID e a senha para preencher no outro aparelho. Quem tiver esses dados terá acesso à câmera: compartilhe só com quem você confia.'
                         : 'Escanear abre o app já preenchido. Quem tiver o link terá acesso à câmera: compartilhe só com quem você confia.';
                     copyLabel.textContent = isLocalApp ? 'COPIAR ID E SENHA' : 'COPIAR LINK';
-                    details.textContent = accessText;
-                    details.classList.toggle('hidden', !isLocalApp);
+                    details.style.whiteSpace='pre-line'; details.textContent = 'ID completo\n' + app.myFullId + '\nSenha\n' + app.myPin;
+                    details.classList.remove('hidden');
                     const qrEl = document.getElementById('share-qr');
                     qrEl.innerHTML = '';
                     if (window.QRCode) {
@@ -540,16 +598,15 @@
                 }
                 document.getElementById('share-overlay').classList.toggle('hidden', !show);
             },
-            copyShareLink: async () => {
-                if (!app.shareLink) return;
-                const btn = document.getElementById('btn-copy-share');
+            copyText: async (text, btn) => {
+                if (!text || !btn) return;
                 const original = btn.innerHTML;
                 try {
                     if (navigator.clipboard && window.isSecureContext) {
-                        await navigator.clipboard.writeText(app.shareLink);
+                        await navigator.clipboard.writeText(text);
                     } else {
                         const ta = document.createElement('textarea');
-                        ta.value = app.shareLink;
+                        ta.value = text;
                         ta.style.position = 'fixed'; ta.style.opacity = '0';
                         document.body.appendChild(ta); ta.select();
                         document.execCommand('copy'); ta.remove();
@@ -560,6 +617,8 @@
                 }
                 setTimeout(() => { btn.innerHTML = original; }, 2000);
             },
+            copyShareLink: () => ui.copyText(app.shareLink, document.getElementById('btn-copy-share')),
+            copyFullId: () => ui.copyText(app.myFullId, document.getElementById('btn-copy-id')),
             toast: (msg) => {
                 const el = document.getElementById('toast');
                 el.textContent = msg;
@@ -877,10 +936,12 @@
             saveAndStart: (e) => {
                 e.preventDefault();
                 const name = document.getElementById('inp-name').value.trim();
-                const id = document.getElementById('inp-id').value.trim().replace(/\s/g,'').toLowerCase();
+                const id = normalizeCameraId(document.getElementById('inp-id').value);
+                document.getElementById('inp-id').value = id;
                 const pin = document.getElementById('inp-pin').value.trim();
                 if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(id)) return ui.log("ID: use 3+ letras, números, hífen ou underline");
                 if (pin.length < 6) return ui.log("A senha precisa ter pelo menos 6 caracteres");
+                if (ui.mode === 'monitor' && !isFullCameraId(id)) return ui.log("Use o ID completo de Compartilhar (termina com -" + "xxxxxxxx). Só o ID base não conecta.");
                 if (ui.mode === 'monitor') {
                     const savePin = document.getElementById('chk-save-pin').checked;
                     storage.add(name, id, savePin ? pin : '');
@@ -906,7 +967,7 @@
                 document.getElementById('ui-setup').classList.add('hidden');
                 document.getElementById('ui-app').classList.remove('hidden');
                 if(ui.mode === 'camera') {
-                    const fullId = id + '-' + getOrCreateSalt(id);
+                    const fullId = resolveCameraFullId(id);
                     app.myFullId = fullId;
                     app.myPin = pin;
                     app.startCamera(PREFIX + fullId, pin);
@@ -983,15 +1044,13 @@
                     let stream = app.localStream;
                     const hasLiveVideo = stream && stream.getVideoTracks().some(t => t.readyState === 'live');
                     const hasLiveAudio = stream && stream.getAudioTracks().some(t => t.readyState === 'live');
-                    if (!hasLiveVideo || !hasLiveAudio) {
+                    if (!hasLiveVideo && !hasLiveAudio) {
                         if (stream) stream.getTracks().forEach(t => t.stop());
-                        try {
-                            stream = await navigator.mediaDevices.getUserMedia(constraints);
-                        } catch(err1) {
-                            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-                            const facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode;
-                            if (isMobile && facing) app.currentFacing = facing;
-                        }
+                        const acquired = await acquireCameraStream(constraints);
+                        stream = acquired.stream;
+                        if (acquired.mode !== 'vídeo e áudio') ui.toast('Câmera iniciada em modo ' + acquired.mode);
+                        const facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+                        if (isMobile && facing) app.currentFacing = facing;
                     }
                     if (session !== app.session || app.role !== 'camera') {
                         stream.getTracks().forEach(t => t.stop());
@@ -1004,7 +1063,8 @@
                     const v = document.getElementById('vid-main');
                     v.srcObject = app.localStream;
                     v.muted = true;
-                    if (isMobile) document.getElementById('btn-swap').classList.remove('hidden');
+                    document.getElementById('btn-swap').classList.toggle('hidden', !(isMobile && stream.getVideoTracks().length));
+                    document.getElementById('btn-snapshot').classList.toggle('hidden', !stream.getVideoTracks().length);
                     app.localStream.getTracks().forEach(track => {
                         if (!track._securityCamBound) {
                             track._securityCamBound = true;

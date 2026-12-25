@@ -63,6 +63,13 @@ for (const marker of [
   'sc_events_v1',
   'sc_motion_sensitivity',
   'COPIAR ID E SENHA',
+  'COPIAR ID COMPLETO',
+  'camera-actions',
+  'normalizeCameraId',
+  'acquireCameraStream',
+  'somente vídeo',
+  'somente áudio',
+  '.hidden { display: none !important; }',
   'Permissão de câmera/microfone negada',
 ]) {
   assert.ok(html.includes(marker), `index.html deve manter ${marker}`);
