@@ -97,6 +97,6 @@ npm run windows:exe   # em Windows; gera dist/SecurityCam-<versão>-windows-x64.
 
 O projeto `android/` é gerado pelo Capacitor no build e não é versionado; permissões e ícones são aplicados por `scripts/prepare-android.mjs`.
 
-### Dependências locais e CDN restante
+### Dependências locais (sem CDN)
 
-PeerJS e QRCode.js estão vendorizados em `assets/vendor/` e o CSS do Tailwind é compilado para `assets/tailwind.css`, então sinalização/QR/layout não dependem dessas CDNs. O Font Awesome ainda vem de CDN apenas para os ícones; sem internet os ícones podem não aparecer, mas a transmissão já exige internet para sinalização PeerJS/TURN de qualquer forma.
+PeerJS e QRCode.js estão vendorizados em `assets/vendor/`, o CSS do Tailwind é compilado para `assets/tailwind.css` e os ícones Font Awesome usados estão num subset local (`assets/vendor/fontawesome-solid.css`, fonte embutida). Sinalização/QR/layout/ícones não dependem de CDN e funcionam offline; a transmissão em si ainda exige internet para sinalização PeerJS/TURN.

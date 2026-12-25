@@ -28,6 +28,7 @@ for (const ref of [
   'assets/tailwind.css',
   'assets/vendor/peerjs.min.js',
   'assets/vendor/qrcode.min.js',
+  'assets/vendor/fontawesome-solid.css',
   'assets/icon.svg',
 ]) {
   assert.ok(html.includes(ref), `index.html deve referenciar ${ref}`);
@@ -36,6 +37,15 @@ for (const ref of [
 assert.ok(!html.includes('cdn.tailwindcss.com'), 'Tailwind não deve vir de CDN');
 assert.ok(!html.includes('unpkg.com/peerjs'), 'PeerJS não deve vir de CDN');
 assert.ok(!html.includes('qrcodejs/1.0.0/qrcode.min.js'), 'QRCode não deve vir de CDN');
+assert.ok(!html.includes('cdnjs.cloudflare.com'), 'Font Awesome não deve vir de CDN');
+// Todo ícone fa-* usado (HTML ou JS dinâmico) precisa existir no subset local,
+// senão ele some offline sem erro visível.
+const faCss = read('assets/vendor/fontawesome-solid.css');
+assert.ok(faCss.includes('data:font/woff2;base64,'), 'fonte dos ícones deve estar embutida (offline)');
+for (const icon of new Set([...html.matchAll(/fa-([a-z0-9-]+)/g)].map((m) => m[1]))) {
+  if (icon === 'solid' || icon === 'spin') continue;
+  assert.ok(faCss.includes(`.fa-${icon}::before`), `ícone fa-${icon} falta no subset fontawesome-solid.css`);
+}
 
 // Recursos de segurança/comportamento que não podem regredir no empacotamento.
 for (const marker of ['crypto.subtle', 'getUserMedia', 'MediaRecorder', 'navigator.vibrate']) {
