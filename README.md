@@ -69,19 +69,19 @@ A fonte continua única: alterar `index.html`/`assets/` e gerar uma nova versão
 
 ### Baixar
 
-- **Releases:** quando uma tag `v*` é publicada, o GitHub Actions anexa `SecurityCam-android-debug.apk` e `SecurityCam-<versão>-windows-x64.exe` à release dessa tag.
+- **Releases:** quando uma tag `v*` é publicada, o GitHub Actions anexa `SecurityCam-android.apk` (assinado com a chave KMZ quando a release é disparada manualmente com `publish_release=true`) e `SecurityCam-<versão>-windows-x64.exe` à release dessa tag.
 - **Artefatos do Actions:** em cada push na `main`, os arquivos ficam em **Actions → Build APK e EXE → execução → Artifacts** por 30 dias.
 
 ### Instalar
 
-- **Android:** baixe o APK, permita instalar de fontes desconhecidas para o app que abrir o arquivo e confirme a instalação. Na primeira transmissão/conversa, permita **câmera** e **microfone**. É um APK **debug**, assinado com a chave de depuração: serve para uso pessoal/teste, não é build de loja. Atualizações futuras precisam manter a mesma assinatura para instalar por cima; se trocar para uma chave de release, pode ser necessário desinstalar antes.
+- **Android:** baixe o APK, permita instalar de fontes desconhecidas para o app que abrir o arquivo e confirme a instalação. Na primeira transmissão/conversa, permita **câmera** e **microfone**. O APK de release é assinado com a chave fixa KMZ e o `versionCode` cresce a cada build, então atualiza por cima mantendo os dados. **Transição:** quem tinha o APK debug antigo precisa desinstalar **uma última vez** (a assinatura debug mudava a cada build no CI); depois disso, não precisa desinstalar nas próximas atualizações assinadas. Artefatos de push comum continuam debug, só para teste rápido.
 - **Windows:** baixe e execute o EXE portable; não precisa instalar. Como ele **não tem assinatura digital paga**, o SmartScreen pode avisar na primeira abertura — use **Mais informações → Executar assim mesmo** somente se o arquivo veio deste repositório. Permita câmera/microfone quando o Windows/Electron pedir.
 
 ### Atualizar futuramente
 
 1. Altere `index.html` (e `assets/`, se preciso). Se mudar classes do Tailwind, rode `npm run build:css` e versione `assets/tailwind.css`.
 2. Suba o número em `package.json` (`version`).
-3. Faça push na `main` para gerar artefatos de teste, ou crie uma tag `vX.Y.Z` para publicar uma release com APK + EXE.
+3. Faça push na `main` para gerar artefatos de teste (debug), ou dispare **Actions → Build APK e EXE → Run workflow** com `publish_release=true` para publicar release com APK assinado KMZ + EXE. Isso exige os secrets `KMZ_KEYSTORE_BASE64`, `KMZ_KEYSTORE_PASSWORD`, `KMZ_KEY_ALIAS` e `KMZ_KEY_PASSWORD` cadastrados no repositório; sem eles a release falha de propósito, sem gerar APK com assinatura trocada.
 4. Atualize câmera e espectador juntos quando houver mudança de protocolo/autenticação.
 
 ### Build local (opcional)

@@ -84,8 +84,37 @@ assert.ok(!electron.includes("'mediaKeySystem'"), 'Electron não deve pedir perm
 assert.ok(!electron.includes("'notifications'"), 'Electron não deve pedir permissão de notificação desnecessária');
 
 const workflow = read('.github/workflows/build-apps.yml');
-for (const marker of ['assembleDebug', 'windows-latest', 'upload-artifact', 'softprops/action-gh-release']) {
+for (const marker of ['assembleDebug', 'windows-latest', 'upload-artifact']) {
   assert.ok(workflow.includes(marker), `workflow deve conter ${marker}`);
 }
+
+// Ícone/assinatura Android: regressão aqui volta o ícone padrão e obriga
+// desinstalar a cada atualização.
+const prepareAndroid = read('scripts/prepare-android.mjs');
+for (const marker of [
+  'assets/icon.svg',
+  'ic_launcher_foreground.png',
+  'mipmap-anydpi-v26',
+  'ic_launcher_background',
+  'KMZ_SIGNING',
+  'KMZ_KEYSTORE_FILE',
+  '10000 + runNumber',
+]) {
+  assert.ok(prepareAndroid.includes(marker), `prepare-android deve conter ${marker}`);
+}
+const signedWorkflow = read('docs/build-apps.yml');
+for (const marker of [
+  'publish_release',
+  'assembleRelease',
+  'KMZ_KEYSTORE_BASE64',
+  'KMZ_KEYSTORE_PASSWORD',
+  'KMZ_KEY_ALIAS',
+  'KMZ_KEY_PASSWORD',
+  'SecurityCam-android.apk',
+]) {
+  assert.ok(signedWorkflow.includes(marker), `workflow assinado deve conter ${marker}`);
+}
+assert.ok(pkg.scripts['windows:exe'].includes('prepare:icon'), 'EXE deve gerar ícone de assets/icon.svg');
+assert.ok(pkg.build.win.icon === 'assets/icon.png', 'EXE deve usar assets/icon.png');
 
 console.log('Testes estruturais OK');

@@ -1,0 +1,122 @@
+name: Build APK e EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar release com APK assinado KMZ'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apps-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      assinado: ${{ steps.apk.outputs.assinado }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar Android SDK (API 36)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: npm ci
+      - run: npm test
+      - name: Gerar projeto Android e sincronizar
+        run: npm run android:sync
+      - name: Compilar APK
+        id: apk
+        env:
+          PUBLISH_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+          KMZ_KEYSTORE_BASE64: ${{ secrets.KMZ_KEYSTORE_BASE64 }}
+          KMZ_KEYSTORE_PASSWORD: ${{ secrets.KMZ_KEYSTORE_PASSWORD }}
+          KMZ_KEY_ALIAS: ${{ secrets.KMZ_KEY_ALIAS }}
+          KMZ_KEY_PASSWORD: ${{ secrets.KMZ_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if [ "$PUBLISH_RELEASE" = "true" ]; then
+            if [ -z "$KMZ_KEYSTORE_BASE64" ] || [ -z "$KMZ_KEYSTORE_PASSWORD" ] || [ -z "$KMZ_KEY_ALIAS" ] || [ -z "$KMZ_KEY_PASSWORD" ]; then
+              echo "::error::Secrets KMZ ausentes neste repositório (KMZ_KEYSTORE_BASE64, KMZ_KEYSTORE_PASSWORD, KMZ_KEY_ALIAS, KMZ_KEY_PASSWORD). Release assinada não foi gerada para não trocar a assinatura."
+              exit 1
+            fi
+            echo "$KMZ_KEYSTORE_BASE64" | base64 -d > /tmp/kmz-release.p12
+            export KMZ_KEYSTORE_FILE=/tmp/kmz-release.p12
+            (cd android && ./gradlew assembleRelease --stacktrace)
+            cp android/app/build/outputs/apk/release/app-release.apk artifacts/SecurityCam-android.apk
+            echo "assinado=true" >> "$GITHUB_OUTPUT"
+          else
+            (cd android && ./gradlew assembleDebug --stacktrace)
+            cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/SecurityCam-android.apk
+            echo "assinado=false" >> "$GITHUB_OUTPUT"
+          fi
+          sha256sum artifacts/SecurityCam-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecurityCam-android
+          path: artifacts/SecurityCam-android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Windows EXE (portable)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Compilar EXE portable x64
+        run: npm run windows:exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecurityCam-windows-x64
+          path: dist/SecurityCam-*-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publicar release assinada
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && needs.android.outputs.assinado == 'true'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publicar release teste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd artifacts
+          sha256sum SecurityCam-android.apk SecurityCam-*-windows-x64.exe > SHA256SUMS.txt
+          TAG="v1.2.2-testes.$(date -u +%Y%m%d%H%M)"
+          printf 'SecurityCam %s (testes)\n\nAPK Android assinado com a chave fixa KMZ e versionCode crescente: atualiza por cima. Quem tinha o APK debug antigo precisa desinstalar uma última vez. EXE Windows portable sem assinatura digital paga. Atualize câmera e espectador juntos.\n\nSHA256:\n' "$TAG" > notes.md
+          cat SHA256SUMS.txt >> notes.md
+          gh release create "$TAG" SecurityCam-android.apk SecurityCam-*-windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "SecurityCam $TAG (testes)" --notes-file notes.md --latest

@@ -59,7 +59,8 @@
     "prepare:icon": "node scripts/generate-icon.mjs",
     "prepare:web": "node scripts/prepare-web.mjs",
     "test": "node scripts/test.mjs",
-    "windows:exe": "npm run prepare:icon && electron-builder --win portable --x64 --publish never"
+    "windows:exe": "npm run prepare:icon && electron-builder --win portable --x64 --publish never",
+    "android:release": "npm run android:sync && cd android && ./gradlew assembleRelease"
   },
-  "version": "1.2.1"
+  "version": "1.2.2"
 }
