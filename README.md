@@ -56,7 +56,7 @@ Depois abra `http://localhost:8000`. Para testar em outro aparelho na rede local
 
 ## Créditos
 
-Kauã Mazur dos Reis — suporte: `kmzsuportt1@gmail.com`.
+© 2026 Kauã Mazur dos Reis / KMZ. Todos os direitos reservados — suporte: `kmzsuportt1@gmail.com`.
 
 ## Aplicativos Android e Windows
 
