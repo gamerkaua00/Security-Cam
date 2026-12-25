@@ -30,7 +30,7 @@
     }
   },
   "dependencies": {
-    "@capacitor/android": "8.7.2",
+    "@capacitor/android": "9.2.0",
     "@capacitor/core": "8.7.2",
     "peerjs": "1.5.5",
     "qrcodejs": "1.0.0"
