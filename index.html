@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
+    <meta name="referrer" content="no-referrer">
     <title>SecurityCam</title>
     
     <link rel="stylesheet" href="assets/tailwind.css">
@@ -52,9 +53,21 @@
         .top-left { top: max(20px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); }
         .top-right { top: max(20px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); }
         #badge-quality { top: calc(max(20px, env(safe-area-inset-top)) + 34px); left: max(20px, env(safe-area-inset-left)); }
-        @media (max-width: 430px) {
+        @media (max-width: 640px) {
             .badge { font-size: 10px; padding: 4px 8px; }
             #badge-recording { top: calc(max(20px, env(safe-area-inset-top)) + 68px) !important; }
+        }
+        /* Paisagem baixa (celular deitado): a coluna de ações não pode passar da tela nem cobrir o botão de falar. */
+        @media (max-height: 480px) {
+            #camera-actions { top: calc(max(10px, env(safe-area-inset-top)) + 38px); gap: 6px; }
+            #camera-actions .float-btn { width: 38px; height: 38px; }
+            #btn-share { min-width: 108px; }
+            .talk-btn { width: 56px; height: 56px; bottom: 18px; right: 18px; }
+        }
+        /* Tela bem estreita: ID completo e senha empilham em vez de espremer. */
+        @media (max-width: 380px) {
+            #id-pin-row { flex-direction: column; align-items: stretch; }
+            #id-pin-row > div { width: 100%; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -117,9 +130,9 @@
             <form onsubmit="app.saveAndStart(event)" class="space-y-4">
                 <div id="name-field" class="hidden">
                     <label for="inp-name" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">Apelido do terminal</label>
-                    <input type="text" id="inp-name" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-emerald-100 focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="Apelido (ex: Base)" autocomplete="off">
+                    <input type="text" id="inp-name" maxlength="60" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-emerald-100 focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="Apelido (ex: Base)" autocomplete="off">
                 </div>
-                <div class="flex gap-3 items-end">
+                <div id="id-pin-row" class="flex gap-3 items-end">
                     <div class="flex-1 min-w-0">
                         <label for="inp-id" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">ID da câmera</label>
                         <input type="text" id="inp-id" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 text-emerald-400 font-mono uppercase focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="ID" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="id-help">
@@ -128,7 +141,7 @@
                         <label for="inp-pin" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">Senha</label>
                         <div class="relative">
                             <input type="password" id="inp-pin" class="w-full bg-zinc-900 border border-emerald-900/50 rounded-xl p-4 pr-11 text-center text-emerald-400 font-mono focus:border-emerald-500 focus:shadow-[0_0_10px_rgba(16,185,129,0.2)] outline-none appearance-none transition-all" placeholder="SENHA" required minlength="6" autocomplete="current-password" title="Mínimo de 6 caracteres; prefira uma senha longa e única">
-                            <button type="button" id="btn-toggle-pin" onclick="ui.togglePinVisibility()" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-emerald-600 hover:text-emerald-300" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye" id="icon-toggle-pin"></i></button>
+                            <button type="button" id="btn-toggle-pin" onclick="ui.togglePinVisibility()" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-emerald-600 hover:text-emerald-300" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar ou ocultar a senha"><i class="fa-solid fa-eye" id="icon-toggle-pin"></i></button>
                         </div>
                     </div>
                 </div>
@@ -215,7 +228,7 @@
 
             </div>
 
-            <button id="btn-talk" class="talk-btn hidden" onpointerdown="app.startTalk(event)" onpointerup="app.stopTalk()" onpointercancel="app.stopTalk()" onpointerleave="app.stopTalk()" oncontextmenu="return false" aria-label="Segurar para falar" title="Segurar para falar">
+            <button id="btn-talk" class="talk-btn hidden" onpointerdown="app.startTalk(event)" onpointerup="app.stopTalk()" onpointercancel="app.stopTalk()" onpointerleave="app.stopTalk()" onkeydown="app.talkKey(event,true)" onkeyup="app.talkKey(event,false)" oncontextmenu="return false" aria-label="Segurar para falar" title="Segurar para falar">
                 <i class="fa-solid fa-microphone"></i>
             </button>
 
@@ -241,14 +254,14 @@
             <span id="loader-txt" class="text-xs font-mono text-emerald-600 tracking-[0.2em] font-bold">ESTABELECENDO CONEXÃO...</span>
         </div>
 
-        <div id="stealth-layer" style="display:none" ondblclick="ui.toggleStealth()" onpointerup="ui.stealthTap(event)" aria-label="Modo furtivo ativo. Toque duas vezes para sair."></div>
+        <div id="stealth-layer" style="display:none" onpointerup="ui.stealthTap(event)" aria-label="Modo furtivo ativo. Toque duas vezes para sair."></div>
 
     </div>
 
     <div id="toast" role="status" aria-live="polite" class="fixed left-1/2 -translate-x-1/2 bottom-24 z-[80] bg-zinc-950 border border-emerald-500/50 text-emerald-100 text-sm font-bold px-5 py-3 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] opacity-0 pointer-events-none transition-opacity duration-300 max-w-[85%] text-center"></div>
 
     <div id="share-overlay" class="absolute inset-0 z-[60] bg-black/90 backdrop-blur-sm hidden flex items-center justify-center p-6">
-        <div class="w-full max-w-sm bg-zinc-950 border border-emerald-900/50 rounded-2xl p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.15)]">
+        <div class="w-full max-w-sm max-h-[92dvh] overflow-y-auto bg-zinc-950 border border-emerald-900/50 rounded-2xl p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.15)]">
             <i class="fa-solid fa-qrcode text-3xl text-emerald-500 mb-3 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]"></i>
             <h2 class="text-sm font-bold text-white tracking-tight mb-3">Convidar espectador</h2>
             <div class="bg-white p-2 rounded-xl inline-block min-w-[196px] min-h-[196px] flex items-center justify-center">
@@ -273,7 +286,7 @@
                     <h2 class="text-base font-black text-white tracking-tight">Histórico e ajustes</h2>
                     <p class="text-[11px] text-emerald-600 mt-1">Eventos ficam só neste aparelho. Nenhuma imagem é salva no histórico.</p>
                 </div>
-                <button onclick="ui.toggleEvents(false)" class="w-9 h-9 shrink-0 rounded-full border border-emerald-900/60 text-emerald-400" aria-label="Fechar histórico e ajustes"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="ui.toggleEvents(false)" class="w-9 h-9 shrink-0 rounded-full border border-emerald-900/60 text-emerald-400" aria-label="Fechar histórico e ajustes" title="Fechar histórico e ajustes"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <label for="motion-sensitivity" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 mt-5 mb-1.5">Sensibilidade do movimento</label>
@@ -293,12 +306,13 @@
     </div>
 
     <div id="credits-overlay" class="absolute inset-0 z-[60] bg-black/90 backdrop-blur-sm hidden flex items-center justify-center p-6">
-        <div class="w-full max-w-sm bg-zinc-950 border border-emerald-900/50 rounded-2xl p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.15)]">
+        <div class="w-full max-w-sm max-h-[92dvh] overflow-y-auto bg-zinc-950 border border-emerald-900/50 rounded-2xl p-6 text-center shadow-[0_0_30px_rgba(16,185,129,0.15)]">
             <i class="fa-solid fa-shield-halved text-3xl text-emerald-500 mb-3 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]"></i>
             <h2 class="text-lg font-black text-white tracking-tight mb-1">SECURITY<span class="text-emerald-500">CAM</span></h2>
             <p class="text-emerald-100 text-sm font-bold mt-4">Kauã Mazur dos Reis</p>
             <p class="text-emerald-500 text-xs font-bold tracking-widest mt-1">KMZ</p>
             <p class="text-emerald-600 text-xs mt-1">&copy; 2026 Kauã Mazur dos Reis / KMZ. Todos os direitos reservados.</p>
+            <p id="app-version" class="text-emerald-700 text-[11px] font-mono mt-2">v1.2.3</p>
             <div class="mt-5 pt-5 border-t border-emerald-900/30">
                 <p class="text-[10px] text-emerald-600 uppercase tracking-wider font-bold mb-2">Dicas, sugestões ou bugs</p>
                 <a href="mailto:kmzsuportt1@gmail.com" class="text-emerald-400 text-sm font-mono hover:text-emerald-300 transition-colors break-all">
@@ -336,10 +350,13 @@
         // previsível/enumerável, mas mantém o mesmo ID entre reinícios da mesma câmera.
         const getOrCreateSalt = (baseId) => {
             const key = 'sc_salt_' + baseId;
-            let salt = localStorage.getItem(key);
+            let salt = null;
+            try { salt = localStorage.getItem(key); } catch(e) {}
             if (!salt) {
                 salt = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-                localStorage.setItem(key, salt);
+                // Se o armazenamento estiver bloqueado/cheio, a câmera ainda sobe
+                // (o ID completo só não fica estável entre reinícios).
+                try { localStorage.setItem(key, salt); } catch(e) {}
             }
             return salt;
         };
@@ -347,7 +364,10 @@
         const normalizeCameraId = (raw) => {
             let value = String(raw || '').trim();
             const hash = value.match(/#id=([^&\s]+)/i);
-            if (hash) value = decodeURIComponent(hash[1]);
+            if (hash) {
+                // Link colado com % inválido não pode derrubar o formulário.
+                try { value = decodeURIComponent(hash[1]); } catch(e) { value = hash[1]; }
+            }
             const labelled = value.match(/\bID\s*:\s*([a-z0-9][a-z0-9_-]*)/i);
             if (labelled) value = labelled[1];
             return value.replace(/\s/g, '').toLowerCase();
@@ -375,7 +395,9 @@
                     return { stream, mode: attempt.label };
                 } catch (error) {
                     lastError = error;
-                    if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) throw error;
+                    // Sem contexto seguro nada funciona; já permissão negada pode ser
+                    // só do microfone (ou só da câmera): tenta o outro meio sozinho.
+                    if (error?.name === 'SecurityError') throw error;
                 }
             }
             throw lastError || new Error('media-unavailable');
@@ -477,7 +499,8 @@
             setMode: (m) => {
                 ui.mode = m;
                 const bC=document.getElementById('tab-cam'), bM=document.getElementById('tab-mon'), bS=document.getElementById('btn-start');
-                const list=document.getElementById('saved-list-container'), inp=document.getElementById('name-field'), savePin=document.getElementById('save-pin-row'), idHelp=document.getElementById('id-help'), idInput=document.getElementById('inp-id');
+                const list=document.getElementById('saved-list-container'), inp=document.getElementById('name-field'), savePin=document.getElementById('save-pin-row'), idHelp=document.getElementById('id-help'), idInput=document.getElementById('inp-id'), pinInput=document.getElementById('inp-pin');
+                pinInput.autocomplete = m === 'camera' ? 'new-password' : 'current-password';
                 bC.setAttribute('aria-pressed', String(m === 'camera')); bM.setAttribute('aria-pressed', String(m === 'monitor'));
                 if (m === 'camera') {
                     bC.className="flex-1 py-3 text-xs font-bold rounded-lg bg-emerald-600 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all";
@@ -529,11 +552,20 @@
                 const el = document.getElementById('stealth-layer');
                 const button = document.getElementById('btn-stealth');
                 if(el.style.display === 'none') {
-                    el.style.display = 'block';
                     button.setAttribute('aria-pressed','true');
                     button.setAttribute('aria-label','Desativar modo furtivo');
-                    if(!sessionStorage.getItem('h30')) {ui.toast("Modo furtivo ativo — toque duas vezes na tela preta pra sair"); sessionStorage.setItem('h30','1');}
+                    let firstTime = false;
+                    try { firstTime = !sessionStorage.getItem('h30'); if (firstTime) sessionStorage.setItem('h30','1'); } catch(e) {}
+                    if (firstTime) {
+                        // O aviso precisa aparecer ANTES da tela preta cobrir tudo.
+                        ui.toast("Modo furtivo ativo — toque duas vezes na tela preta pra sair");
+                        const token = (ui._stealthToken = (ui._stealthToken || 0) + 1);
+                        setTimeout(() => { if (ui._stealthToken === token && button.getAttribute('aria-pressed') === 'true') el.style.display = 'block'; }, 1800);
+                    } else {
+                        el.style.display = 'block';
+                    }
                 } else {
+                    ui._stealthToken = (ui._stealthToken || 0) + 1;
                     el.style.display = 'none';
                     button.setAttribute('aria-pressed','false');
                     button.setAttribute('aria-label','Ativar modo furtivo');
@@ -641,11 +673,11 @@
             },
             add: (name, id, pin) => {
                 const list = storage.get().filter(c => c.id !== id);
-                list.push({name: name || `Term. ${id.slice(-3)}`, id, pin: pin || ''});
-                localStorage.setItem('sc_cams_v30', JSON.stringify(list.slice(-20)));
+                list.push({name: String(name || `Term. ${id.slice(-3)}`).slice(0, 60), id, pin: pin || ''});
+                try { localStorage.setItem('sc_cams_v30', JSON.stringify(list.slice(-20))); } catch(e) {}
             },
             remove: (id) => {
-                localStorage.setItem('sc_cams_v30', JSON.stringify(storage.get().filter(c => c.id !== id)));
+                try { localStorage.setItem('sc_cams_v30', JSON.stringify(storage.get().filter(c => c.id !== id))); } catch(e) {}
                 storage.renderList();
             },
             renderList: () => {
@@ -670,11 +702,11 @@
                     info.addEventListener('click', () => app.load(cam.id, cam.pin));
 
                     const nameEl = document.createElement('div');
-                    nameEl.className = "text-sm font-bold text-emerald-100";
+                    nameEl.className = "text-sm font-bold text-emerald-100 break-all";
                     nameEl.textContent = cam.name; // textContent: seguro contra HTML/aspas no apelido
 
                     const idEl = document.createElement('div');
-                    idEl.className = "text-[10px] text-emerald-500 font-mono";
+                    idEl.className = "text-[10px] text-emerald-500 font-mono break-all";
                     idEl.innerHTML = `<i class="fa-solid fa-fingerprint"></i> ID: `;
                     idEl.appendChild(document.createTextNode(cam.id));
 
@@ -701,9 +733,9 @@
             peer: null, localStream: null, micStream: null, activeCall: null, dataConn: null,
             monitors: [], mediaCalls: new Map(), intercomCall: null, talkCall: null, talking: false,
             currentFacing: 'environment', role: null, lastCreds: null, reconnectTimer: null, mediaConstraints: null,
-            cameraLockedUntil: Number(localStorage.getItem('sc_lock_until') || 0),
-            pinFailCount: Number(localStorage.getItem('sc_pin_fails') || 0),
-            pinFailWindowStart: Number(localStorage.getItem('sc_pin_window') || 0),
+            cameraLockedUntil: (() => { try { return Number(localStorage.getItem('sc_lock_until') || 0) || 0; } catch(e) { return 0; } })(),
+            pinFailCount: (() => { try { return Number(localStorage.getItem('sc_pin_fails') || 0) || 0; } catch(e) { return 0; } })(),
+            pinFailWindowStart: (() => { try { return Number(localStorage.getItem('sc_pin_window') || 0) || 0; } catch(e) { return 0; } })(),
             myFullId: null, myPin: null, shareLink: null, session: 0, starting: false, healing: new Set(),
             mediaRecorder: null, recordedChunks: [], recordedBytes: 0, recordingStartedAt: 0,
             recordingTimer: null, recordingAutoStopTimer: null, recordingMimeType: '',
@@ -863,13 +895,23 @@
                     app.pinFailCount = 0;
                     ui.toast("Muitas tentativas de senha erradas — bloqueado por 5 minutos");
                 }
-                localStorage.setItem('sc_lock_until', String(app.cameraLockedUntil || 0));
-                localStorage.setItem('sc_pin_fails', String(app.pinFailCount || 0));
-                localStorage.setItem('sc_pin_window', String(app.pinFailWindowStart || 0));
+                try {
+                    localStorage.setItem('sc_lock_until', String(app.cameraLockedUntil || 0));
+                    localStorage.setItem('sc_pin_fails', String(app.pinFailCount || 0));
+                    localStorage.setItem('sc_pin_window', String(app.pinFailWindowStart || 0));
+                } catch(e) {}
+            },
+            clearPinFailures: () => {
+                app.pinFailCount = 0;
+                app.pinFailWindowStart = 0;
+                try {
+                    localStorage.setItem('sc_pin_fails', '0');
+                    localStorage.setItem('sc_pin_window', '0');
+                } catch(e) {}
             },
 
             healLocalTrack: async (kind) => {
-                if (!app.localStream || app.role !== 'camera' || app.healing.has(kind)) return;
+                if (!app.localStream || app.role !== 'camera' || app.healing.has(kind) || app.swappingCamera) return;
                 const session=app.session;
                 const streamAtStart=app.localStream;
                 app.healing.add(kind);
@@ -937,10 +979,21 @@
             saveAndStart: (e) => {
                 e.preventDefault();
                 const name = document.getElementById('inp-name').value.trim();
-                const id = normalizeCameraId(document.getElementById('inp-id').value);
+                const rawId = document.getElementById('inp-id').value;
+                const id = normalizeCameraId(rawId);
                 document.getElementById('inp-id').value = id;
-                const pin = document.getElementById('inp-pin').value.trim();
-                if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(id)) return ui.log("ID: use 3+ letras, números, hífen ou underline");
+                let pin = document.getElementById('inp-pin').value.trim();
+                if (!pin) {
+                    // Texto copiado do QR/Compartilhar ("ID: ... / Senha: ...") colado
+                    // no campo ID preenche a senha também.
+                    const labelledPin = rawId.match(/\bSenha\s*:\s*(\S+)/i);
+                    if (labelledPin) {
+                        pin = labelledPin[1].trim();
+                        document.getElementById('inp-pin').value = pin;
+                    }
+                }
+                // ID completo pode ter até 73 (base de 64 + hífen + sufixo de 8).
+                if (!/^[a-z0-9][a-z0-9_-]{2,72}$/.test(id)) return ui.log("ID: use 3+ letras, números, hífen ou underline");
                 if (pin.length < 6) return ui.log("A senha precisa ter pelo menos 6 caracteres");
                 if (ui.mode === 'monitor' && !isFullCameraId(id)) return ui.log("Use o ID completo de Compartilhar (termina com -" + "xxxxxxxx). Só o ID base não conecta.");
                 if (ui.mode === 'monitor') {
@@ -962,6 +1015,7 @@
             start: async (id, pin) => {
                 const startButton=document.getElementById('btn-start');
                 if (app.role || app.starting || startButton.disabled) return;
+                if (!window.crypto || !crypto.subtle) return ui.log("Este navegador/endereço não suporta a autenticação segura. Use HTTPS, localhost ou o app instalado.");
                 startButton.disabled=true;
                 try { document.getElementById('keep-alive').play(); } catch(e){}
                 await requestWakeLock(); // Inicia o WakeLock
@@ -992,7 +1046,7 @@
                 const keepAlive = document.getElementById('keep-alive');
                 keepAlive.pause(); keepAlive.currentTime = 0;
                 const v = document.getElementById('vid-main');
-                v.srcObject = null; v.classList.remove('filled', 'offline');
+                v.srcObject = null; v.classList.remove('offline'); // mantém o preenchimento salvo
                 document.getElementById('audio-intercom').srcObject = null;
                 document.getElementById('share-qr').innerHTML = '';
 
@@ -1000,7 +1054,9 @@
                 document.getElementById('ui-setup').classList.remove('hidden');
                 document.getElementById('loader').classList.remove('hidden');
                 document.getElementById('stealth-layer').style.display = 'none';
+                ui._stealthToken = (ui._stealthToken || 0) + 1;
                 document.getElementById('btn-stealth').setAttribute('aria-pressed','false');
+                document.getElementById('btn-stealth').setAttribute('aria-label','Ativar modo furtivo');
                 document.getElementById('share-details').textContent='';
                 document.getElementById('share-details').classList.add('hidden');
                 document.getElementById('btn-start').disabled=false;
@@ -1097,7 +1153,9 @@
                 }
 
                 document.getElementById('loader-txt').innerText = "CONECTANDO AO SERVIDOR...";
-                const peer = new Peer(myId, { debug: 0, config: ICE_SERVERS });
+                let peer;
+                try { peer = new Peer(myId, { debug: 0, config: ICE_SERVERS }); }
+                catch(e) { ui.toast("Não foi possível iniciar a conexão. Tente de novo."); app.stop(); return; }
                 app.peer = peer;
                 app.starting = false;
 
@@ -1178,6 +1236,11 @@
                         if (heartbeatInterval) clearInterval(heartbeatInterval);
                         const wasMonitor = app.monitors.includes(conn);
                         app.monitors = app.monitors.filter(m => m !== conn);
+                        if (app.intercomCall && app.intercomCall.peer === conn.peer) {
+                            try { app.intercomCall.close(); } catch(e) {}
+                            app.intercomCall = null;
+                            document.getElementById('audio-intercom').srcObject = null;
+                        }
                         const call = app.mediaCalls.get(conn.peer);
                         if (call) {
                             app.mediaCalls.delete(conn.peer);
@@ -1198,29 +1261,40 @@
                         if (!data || data.type !== 'auth-response' || typeof data.proof !== 'string') {
                             attempts++;
                             app.registerPinFailure();
-                            if (attempts >= 3) conn.close();
+                            try { conn.send({ type: 'auth-failed' }); } catch(e) {}
+                            conn.close();
                             return;
                         }
 
                         authInProgress = true;
-                        const expected = await signAuthChallenge(pin, nonce);
+                        let expected = null;
+                        try { expected = await signAuthChallenge(pin, nonce); }
+                        catch(e) { authInProgress = false; conn.close(); return; }
                         authInProgress = false;
                         if (!safeEqual(data.proof, expected)) {
+                            // Senha errada encerra na hora: o espectador para de
+                            // tentar em vez de ficar em loop de reconexão, e o
+                            // bloqueio global continua contando as tentativas.
                             attempts++;
                             app.registerPinFailure();
-                            if (attempts === 1) app.addEvent('security','Tentativa com senha incorreta');
-                            if (attempts >= 3 || Date.now() < (app.cameraLockedUntil || 0)) {
-                                try { conn.send({ type: 'auth-failed' }); } catch(e) {}
-                                conn.close();
-                                return;
-                            }
-                            nonce = randomHex(24);
-                            challengeSent = false;
-                            sendChallenge();
+                            app.addEvent('security','Tentativa com senha incorreta');
+                            try { conn.send({ type: 'auth-failed' }); } catch(e) {}
+                            conn.close();
+                            return;
+                        }
+                        if (Date.now() < (app.cameraLockedUntil || 0)) {
+                            try { conn.send({ type: 'auth-failed' }); } catch(e) {}
+                            conn.close();
+                            return;
+                        }
+                        if (app.monitors.filter(m => m.peer !== conn.peer).length >= 8) {
+                            // Lotado: fecha sem auth-failed para o espectador tentar depois.
+                            conn.close();
                             return;
                         }
 
                         authorized = true;
+                        app.clearPinFailures();
                         releasePending();
                         clearTimeout(authTimer);
                         try { conn.send({ type: 'auth-ok' }); } catch(e) {}
@@ -1342,7 +1416,9 @@
                     return;
                 }
 
-                const peer = new Peer(null, { debug: 0, config: ICE_SERVERS });
+                let peer;
+                try { peer = new Peer(null, { debug: 0, config: ICE_SERVERS }); }
+                catch(e) { ui.toast("Não foi possível iniciar a conexão. Tente de novo."); app.stop(); return; }
                 app.peer = peer;
 
                 const acceptCall = (call) => {
@@ -1378,6 +1454,7 @@
                     });
                     const onCallEnd = () => {
                         if (session !== app.session || app.activeCall !== call) return;
+                        app.stopTalk(); // microfone nunca fica aberto na reconexão
                         app.activeCall = null;
                         app.monitorAuthenticated = false;
                         ui.showReconnect(true);
@@ -1469,8 +1546,10 @@
                     if (session !== app.session || app.dataConn !== conn || !data) return;
                     if (data.type === 'auth-challenge' && typeof data.nonce === 'string' && !answeredChallenge) {
                         answeredChallenge = true;
-                        const proof = await signAuthChallenge(pin, data.nonce);
-                        try { conn.send({ type: 'auth-response', proof }); } catch(e) {}
+                        try {
+                            const proof = await signAuthChallenge(pin, data.nonce);
+                            conn.send({ type: 'auth-response', proof });
+                        } catch(e) { try { conn.close(); } catch(err) {} }
                     } else if (data.type === 'auth-ok') {
                         app.monitorAuthenticated = true;
                         app.setStatus('SYS.ONLINE','online');
@@ -1490,17 +1569,18 @@
                         ui.toast("Senha incorreta ou câmera temporariamente bloqueada");
                         setTimeout(() => { if (session === app.session) app.stop(); }, 600);
                     }
-                    if (typeof data.viewerCount === 'number') {
+                    if (app.monitorAuthenticated && typeof data.viewerCount === 'number') {
                         document.getElementById('viewer-count').innerText = data.viewerCount;
                         document.getElementById('badge-viewers').classList.remove('hidden');
                     }
-                    if (data.ping) {
+                    if (app.monitorAuthenticated && data.ping) {
                         try { conn.send({ pong: true }); } catch(e) {}
                     }
                 });
                 const onConnEnd = () => {
                     clearTimeout(openTimer);
                     if (session !== app.session || app.dataConn !== conn) return;
+                    app.stopTalk();
                     app.dataConn = null;
                     app.monitorAuthenticated = false;
                     if (app.authFailed) return;
@@ -1512,28 +1592,39 @@
                 conn.on('error', onConnEnd);
             },
 
+            talkKey: (event, down) => {
+                if (![' ', 'Enter'].includes(event.key)) return;
+                event.preventDefault();
+                if (down && !event.repeat) app.startTalk(event);
+                if (!down) app.stopTalk();
+            },
             startTalk: async (event) => {
                 if (event) event.preventDefault();
                 if (!app.activeCall || !app.peer || app.role !== 'monitor' || app.talking) { if (!app.activeCall) ui.toast('Conecte à câmera antes de falar'); return; }
                 app.talking = true;
+                const talkToken = (app._talkToken = (app._talkToken || 0) + 1);
                 document.getElementById('btn-talk').classList.add('talking');
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    if (!app.talking || !app.activeCall || app.role !== 'monitor') {
+                    if (talkToken !== app._talkToken || !app.talking || !app.activeCall || app.role !== 'monitor') {
                         stream.getTracks().forEach(t => t.stop());
                         return;
                     }
                     app.micStream = stream;
-                    app.talkCall = app.peer.call(app.activeCall.peer, stream);
-                    const clearTalkCall = () => { if (app.talkCall) app.talkCall = null; };
-                    app.talkCall.on('close', clearTalkCall);
-                    app.talkCall.on('error', clearTalkCall);
+                    const call = app.peer.call(app.activeCall.peer, stream);
+                    app.talkCall = call;
+                    const clearTalkCall = () => { if (app.talkCall === call) app.talkCall = null; };
+                    call.on('close', clearTalkCall);
+                    call.on('error', clearTalkCall);
                 } catch(e) {
-                    ui.toast(e?.name === 'NotFoundError' ? 'Nenhum microfone encontrado' : 'Microfone bloqueado. Libere a permissão e tente de novo.');
-                    app.stopTalk();
+                    if (talkToken === app._talkToken) {
+                        ui.toast(e?.name === 'NotFoundError' ? 'Nenhum microfone encontrado' : 'Microfone bloqueado. Libere a permissão e tente de novo.');
+                        app.stopTalk();
+                    }
                 }
             },
             stopTalk: () => {
+                app._talkToken = (app._talkToken || 0) + 1;
                 app.talking = false;
                 document.getElementById('btn-talk').classList.remove('talking');
                 if (app.talkCall) { try { app.talkCall.close(); } catch(e) {} app.talkCall = null; }
@@ -1632,6 +1723,12 @@
                 app.mediaRecorder.onerror = () => {
                     ui.toast('A gravação foi interrompida por um erro do aparelho');
                     app.addEvent('recording','Gravação interrompida por erro');
+                    // Sem parar, o selo REC e o cronômetro ficariam presos na tela.
+                    if (app.mediaRecorder && app.mediaRecorder.state === 'recording') {
+                        try { app.mediaRecorder.stop(); } catch(e) {}
+                    } else if (app.mediaRecorder && app.mediaRecorder.onstop) {
+                        app.mediaRecorder.onstop();
+                    }
                 };
                 try {
                     app.mediaRecorder.start(1000);
@@ -1679,7 +1776,9 @@
                 const canvas = document.createElement('canvas');
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
-                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                const ctx = canvas.getContext('2d');
+                if (!ctx) { ui.toast("Não foi possível salvar a foto"); return; }
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                 canvas.toBlob(blob => {
                     if (!blob) { ui.toast("Não foi possível salvar a foto"); return; }
                     const ts = new Date().toISOString().replace(/[:.]/g, '-');
@@ -1735,8 +1834,12 @@
                 if (!video.srcObject || video.readyState < 2 || video.paused) return;
                 const canvas = app.motionCanvas;
                 const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                if (!ctx) return;
+                let pixels;
+                try {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                } catch(e) { return; }
                 const current = new Uint8ClampedArray(canvas.width * canvas.height);
                 for (let i = 0, j = 0; i < pixels.length; i += 4, j++) {
                     current[j] = (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114) | 0;
@@ -1794,17 +1897,27 @@
                     try {
                         newStream = await navigator.mediaDevices.getUserMedia(constraints);
                     } catch(e) {
-                        newStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                        try {
+                            newStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: nextFacing } });
+                        } catch(err) {
+                            // Microfone negado/ocupado não impede trocar a câmera:
+                            // pega só o vídeo e mantém a trilha de áudio atual.
+                            newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing } });
+                        }
+                    }
+                    if (!newStream.getAudioTracks().length) {
+                        const oldAudio = oldStream.getAudioTracks().find(t => t.readyState === 'live');
+                        if (oldAudio) newStream.addTrack(oldAudio);
                     }
                     if (app.role !== 'camera' || session !== app.session || app.localStream !== oldStream) {
-                        newStream.getTracks().forEach(t => t.stop());
+                        newStream.getTracks().filter(t => !oldStream.getTracks().includes(t)).forEach(t => t.stop());
                         return;
                     }
                     const oldDeviceId=oldStream.getVideoTracks()[0]?.getSettings?.().deviceId;
                     const newTrack=newStream.getVideoTracks()[0];
                     const newSettings=newTrack?.getSettings?.() || {};
                     if (oldDeviceId && newSettings.deviceId && oldDeviceId === newSettings.deviceId) {
-                        newStream.getTracks().forEach(t => t.stop());
+                        newStream.getTracks().filter(t => !oldStream.getTracks().includes(t)).forEach(t => t.stop());
                         ui.toast('O aparelho devolveu a mesma câmera; mantive a atual');
                         return;
                     }
@@ -1828,7 +1941,7 @@
                             });
                         }));
                     }
-                    oldStream.getTracks().forEach(t => t.stop());
+                    oldStream.getTracks().filter(t => !newStream.getTracks().includes(t)).forEach(t => t.stop());
                 } catch(e) {
                     app.currentFacing = previousFacing;
                     ui.toast("Não foi possível trocar de câmera; mantive a atual");
@@ -1861,6 +1974,12 @@
             }
         })();
 
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (!document.getElementById('share-overlay').classList.contains('hidden')) ui.toggleShare(false);
+            else if (!document.getElementById('events-overlay').classList.contains('hidden')) ui.toggleEvents(false);
+            else if (!document.getElementById('credits-overlay').classList.contains('hidden')) ui.toggleCredits(false);
+        });
         window.addEventListener('offline', () => {
             if (app.role) ui.toast("Sem internet: tentando manter/recuperar a conexão");
         });

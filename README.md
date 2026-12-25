@@ -23,13 +23,13 @@ Aplicativo web de câmera de segurança ponto a ponto, feito para rodar em um ú
 - Terminais salvos no espectador. A senha só é salva se a opção **Salvar a senha neste aparelho** for marcada.
 - Indicador de qualidade da conexão (boa/instável/fraca, com latência/perda quando o WebRTC informa).
 - Histórico local de eventos recentes (conexão, movimento, gravação e tentativas com senha errada), sem salvar imagens; pode ser limpo no painel do relógio.
-- Mensagens específicas quando câmera/microfone são negados, não existem ou já estão em uso.
+- Mensagens específicas quando câmera/microfone são negados, não existem ou já estão em uso. Se só um dos dois for negado, a câmera tenta transmitir só com o outro (só vídeo ou só áudio).
 
 ## Segurança
 
 - A senha não é enviada ao conectar. A câmera envia um desafio aleatório e o espectador responde com um HMAC derivado da senha; uma resposta antiga não funciona em outra conexão.
 - Chamadas de áudio/vídeo só são aceitas de espectadores já autenticados na câmera e, no espectador, somente da câmera escolhida.
-- Tentativas erradas são limitadas e o bloqueio temporário continua mesmo se a página da câmera for recarregada.
+- Senha errada encerra a tentativa na hora (o espectador não fica em loop). Tentativas erradas são limitadas e o bloqueio temporário continua mesmo se a página da câmera for recarregada.
 - O link de compartilhamento usa o fragmento da URL (`#...`), que não é enviado ao servidor que hospeda a página. Depois de abrir o link, o app limpa a barra de endereço.
 - Atualize a câmera e o espectador juntos: versões antigas que enviavam a senha diretamente não autenticam mais nesta versão.
 

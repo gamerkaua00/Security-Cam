@@ -55,6 +55,11 @@ for (const feature of features) {
     manifest = manifest.replace('</manifest>', `    ${feature}\n</manifest>`);
   }
 }
+for (const permission of permissions) {
+  if (!manifest.includes(permission)) {
+    throw new Error(`prepare-android: permissão ${permission} não entrou no AndroidManifest.xml`);
+  }
+}
 await writeFile(manifestPath, manifest);
 
 // Versão e assinatura: o projeto android/ é gerado do zero no CI, então
@@ -97,6 +102,13 @@ if (!gradle.includes('KMZ_SIGNING')) {
                 signingConfig signingConfigs.release
             }`,
   );
+}
+// Se o template do Capacitor mudar o formato, falhar aqui é melhor do que
+// gerar APK sem assinatura KMZ ou com versionCode que não atualiza por cima.
+for (const marker of ['KMZ_SIGNING', 'signingConfigs.release', `versionCode ${versionCode}`, `versionName "${versionName}"`]) {
+  if (!gradle.includes(marker)) {
+    throw new Error(`prepare-android: "${marker}" não entrou no build.gradle`);
+  }
 }
 await writeFile(gradlePath, gradle);
 

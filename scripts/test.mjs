@@ -117,4 +117,74 @@ for (const marker of [
 assert.ok(pkg.scripts['windows:exe'].includes('prepare:icon'), 'EXE deve gerar ícone de assets/icon.svg');
 assert.ok(pkg.build.win.icon === 'assets/icon.png', 'EXE deve usar assets/icon.png');
 
+
+// --- Regressões da varredura v1.2.3 ---
+// Versão exibida nos créditos acompanha o package.json.
+assert.ok(html.includes(`id="app-version"`), 'créditos devem mostrar a versão');
+assert.ok(html.includes(`>v${pkg.version}<`), 'versão dos créditos deve ser a do package.json');
+const lock = JSON.parse(read('package-lock.json'));
+assert.equal(lock.version, pkg.version, 'package-lock deve acompanhar a versão');
+assert.equal(lock.packages[''].version, pkg.version, 'package-lock (raiz) deve acompanhar a versão');
+
+// CSS compilado não pode ficar defasado das classes do HTML.
+const tailwindCss = read('assets/tailwind.css');
+assert.ok(tailwindCss.includes('.text-emerald-300{'), 'tailwind.css deve ter .text-emerald-300 (rode npm run build:css)');
+
+for (const marker of [
+  'clearPinFailures',
+  'talkKey',
+  '_talkToken',
+  'app.stopTalk(); // microfone nunca fica aberto na reconexão',
+  'microfone nunca fica aberto',
+  'Senha\\s*:',
+  '{2,72}',
+  'id-pin-row',
+  'max-height: 480px',
+  'O aviso precisa aparecer ANTES da tela preta',
+  'app.monitorAuthenticated && typeof data.viewerCount',
+  'app.monitorAuthenticated && data.ping',
+  'Lotado: fecha sem auth-failed',
+  'name="referrer" content="no-referrer"',
+]) {
+  assert.ok(html.includes(marker), `index.html deve manter regressão: ${marker}`);
+}
+assert.ok(!html.includes('ondblclick="ui.toggleStealth()"'), 'furtivo não deve ter dblclick (reativaria após o toque duplo)');
+assert.ok(!html.includes("if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) throw error;"),
+  'permissão negada de um meio não pode impedir o fallback só-vídeo/só-áudio');
+
+// ID completo/base/link: executa as funções puras extraídas do HTML.
+const idFns = inlineScripts[0].match(/const getOrCreateSalt[\s\S]*?const acquireCameraStream/)[0]
+  .replace(/const acquireCameraStream$/, '');
+const store = new Map();
+const sandbox = {
+  localStorage: {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  },
+  crypto: globalThis.crypto,
+};
+vm.createContext(sandbox);
+vm.runInContext(idFns + ';this.__f = { normalizeCameraId, isFullCameraId, resolveCameraFullId, getOrCreateSalt };', sandbox);
+const f = sandbox.__f;
+assert.equal(f.normalizeCameraId('  CASA-ABC12345 '), 'casa-abc12345');
+assert.equal(f.normalizeCameraId('https://exemplo.app/#id=casa-abc12345&pin=segredo'), 'casa-abc12345');
+assert.equal(f.normalizeCameraId('SecurityCam\nID: casa-abc12345\nSenha: segredo'), 'casa-abc12345');
+assert.equal(f.normalizeCameraId('https://exemplo.app/#id=casa%zz&pin=x'), 'casa%zz', '% inválido não pode lançar');
+assert.ok(f.isFullCameraId('casa-abc12345'));
+assert.ok(!f.isFullCameraId('casa'));
+const full = f.resolveCameraFullId('casa');
+assert.match(full, /^casa-[a-z0-9]{8}$/);
+assert.equal(f.resolveCameraFullId('casa'), full, 'ID completo estável entre reinícios');
+assert.equal(f.resolveCameraFullId(full), full, 'colar o ID completo da própria câmera não gera outro sufixo');
+assert.equal(f.resolveCameraFullId('a'.repeat(64)).length, 73, 'base de 64 gera ID completo de 73 (aceito no ASSISTIR)');
+
+// Electron: link com fragmento continua sendo o app; download sem path traversal.
+assert.ok(electron.includes('APP_INDEX_PATHNAME'), 'Electron deve ignorar #fragmento ao reconhecer o app');
+assert.ok(electron.includes('path.basename(item.getFilename()'), 'download deve usar só o nome do arquivo');
+
+// prepare-android falha alto se assinatura/versão não entrarem no Gradle.
+for (const marker of ['não entrou no build.gradle', 'não entrou no AndroidManifest.xml']) {
+  assert.ok(prepareAndroid.includes(marker), `prepare-android deve conter ${marker}`);
+}
+
 console.log('Testes estruturais OK');

@@ -10,10 +10,14 @@ const ALLOWED_PERMISSIONS = new Set([
 const APP_ROOT = path.resolve(__dirname, '..');
 const APP_INDEX_URL = pathToFileURL(path.join(APP_ROOT, 'index.html')).href;
 
+const APP_INDEX_PATHNAME = new URL(APP_INDEX_URL).pathname;
+
 function isAppUrl(url) {
   try {
     const parsed = new URL(url);
-    return parsed.href === APP_INDEX_URL;
+    // Ignora #fragmento/?query: link compartilhado e permissões continuam
+    // sendo a mesma página do app.
+    return parsed.protocol === 'file:' && parsed.pathname === APP_INDEX_PATHNAME;
   } catch {
     return false;
   }
@@ -94,7 +98,7 @@ if (!gotSingleInstanceLock) {
     ses.on('will-download', (_event, item) => {
       item.setSaveDialogOptions({
         title: 'Salvar arquivo do SecurityCam',
-        defaultPath: path.join(app.getPath('downloads'), item.getFilename()),
+        defaultPath: path.join(app.getPath('downloads'), path.basename(item.getFilename() || 'securitycam')),
       });
     });
 

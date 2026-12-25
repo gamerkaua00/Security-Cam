@@ -55,12 +55,12 @@
     "android:prepare": "npm run prepare:web && node scripts/prepare-android.mjs",
     "android:sync": "npm run android:prepare && cap sync android",
     "build:css": "tailwindcss -c tailwind.config.cjs -i src/tailwind.css -o assets/tailwind.css --minify",
-    "electron:start": "electron .",
+    "electron:start": "node scripts/generate-icon.mjs && electron .",
     "prepare:icon": "node scripts/generate-icon.mjs",
     "prepare:web": "node scripts/prepare-web.mjs",
     "test": "node scripts/test.mjs",
     "windows:exe": "npm run prepare:icon && electron-builder --win portable --x64 --publish never",
     "android:release": "npm run android:sync && cd android && ./gradlew assembleRelease"
   },
-  "version": "1.2.2"
+  "version": "1.2.3"
 }
